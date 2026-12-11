@@ -1272,6 +1272,139 @@ fn icon_shapes(name: &str) -> Vec<(Mode, Option<Path>)> {
                 pb.line_to(18.0, 12.5);
             }),
         )],
+        // A slice of bread with a wave of spread on it
+        "bread" => vec![(
+            Stroke,
+            build(|pb| {
+                pb.move_to(5.5, 21.0);
+                pb.line_to(5.5, 11.5);
+                pb.cubic_to(3.0, 10.5, 2.5, 7.5, 4.5, 5.5);
+                pb.cubic_to(6.5, 3.5, 10.0, 3.0, 12.0, 3.0);
+                pb.cubic_to(14.0, 3.0, 17.5, 3.5, 19.5, 5.5);
+                pb.cubic_to(21.5, 7.5, 21.0, 10.5, 18.5, 11.5);
+                pb.line_to(18.5, 21.0);
+                pb.close();
+                pb.move_to(8.5, 15.0);
+                pb.cubic_to(10.0, 13.5, 10.5, 16.5, 12.0, 15.0);
+                pb.cubic_to(13.5, 13.5, 14.0, 16.5, 15.5, 15.0);
+            }),
+        )],
+        // A glass with milk in it
+        "milk" => vec![(
+            Stroke,
+            build(|pb| {
+                pb.move_to(5.5, 3.0);
+                pb.line_to(18.5, 3.0);
+                pb.line_to(17.0, 20.0);
+                pb.cubic_to(16.9, 21.2, 16.0, 22.0, 14.8, 22.0);
+                pb.line_to(9.2, 22.0);
+                pb.cubic_to(8.0, 22.0, 7.1, 21.2, 7.0, 20.0);
+                pb.close();
+                pb.move_to(6.2, 10.0);
+                pb.cubic_to(8.5, 8.8, 10.0, 11.2, 12.0, 10.0);
+                pb.cubic_to(14.0, 8.8, 15.5, 11.2, 17.8, 10.0);
+            }),
+        )],
+        "backpack" => vec![(
+            Stroke,
+            build(|pb| {
+                pb.move_to(5.0, 20.0);
+                pb.line_to(5.0, 12.0);
+                pb.cubic_to(5.0, 9.2, 7.2, 7.0, 10.0, 7.0);
+                pb.line_to(14.0, 7.0);
+                pb.cubic_to(16.8, 7.0, 19.0, 9.2, 19.0, 12.0);
+                pb.line_to(19.0, 20.0);
+                pb.cubic_to(19.0, 21.1, 18.1, 22.0, 17.0, 22.0);
+                pb.line_to(7.0, 22.0);
+                pb.cubic_to(5.9, 22.0, 5.0, 21.1, 5.0, 20.0);
+                pb.close();
+                // Handle
+                pb.move_to(9.0, 7.0);
+                pb.line_to(9.0, 5.0);
+                pb.cubic_to(9.0, 3.9, 9.9, 3.0, 11.0, 3.0);
+                pb.line_to(13.0, 3.0);
+                pb.cubic_to(14.1, 3.0, 15.0, 3.9, 15.0, 5.0);
+                pb.line_to(15.0, 7.0);
+                // Front pocket with its zip pull
+                pb.move_to(8.0, 22.0);
+                pb.line_to(8.0, 16.0);
+                pb.line_to(16.0, 16.0);
+                pb.line_to(16.0, 22.0);
+                pb.move_to(10.5, 18.5);
+                pb.line_to(13.5, 18.5);
+            }),
+        )],
+        "sock" => vec![(
+            Stroke,
+            build(|pb| {
+                pb.move_to(8.0, 2.0);
+                pb.line_to(16.0, 2.0);
+                pb.line_to(16.0, 14.5);
+                pb.cubic_to(16.0, 15.5, 15.6, 16.4, 14.9, 17.1);
+                pb.line_to(11.4, 20.6);
+                pb.cubic_to(9.6, 22.4, 6.6, 22.4, 4.8, 20.6);
+                pb.cubic_to(3.0, 18.8, 3.0, 15.8, 4.8, 14.0);
+                pb.line_to(8.0, 10.8);
+                pb.close();
+                // Cuff
+                pb.move_to(8.0, 5.5);
+                pb.line_to(16.0, 5.5);
+            }),
+        )],
+        // A sneaker, side view, toe to the right
+        "shoe" => vec![(
+            Stroke,
+            build(|pb| {
+                pb.move_to(2.0, 17.0);
+                pb.line_to(2.0, 8.0);
+                pb.cubic_to(2.0, 7.4, 2.4, 7.0, 3.0, 7.0);
+                pb.line_to(6.5, 7.0);
+                pb.cubic_to(7.0, 7.0, 7.4, 7.4, 7.5, 7.9);
+                pb.cubic_to(7.8, 9.5, 9.0, 10.5, 10.5, 10.5);
+                pb.line_to(12.0, 10.5);
+                pb.line_to(19.0, 13.0);
+                pb.cubic_to(21.0, 13.7, 22.0, 15.0, 22.0, 16.5);
+                pb.line_to(22.0, 17.0);
+                pb.cubic_to(22.0, 17.6, 21.6, 18.0, 21.0, 18.0);
+                pb.line_to(3.0, 18.0);
+                pb.cubic_to(2.4, 18.0, 2.0, 17.6, 2.0, 17.0);
+                pb.close();
+                // Sole
+                pb.move_to(2.0, 15.0);
+                pb.line_to(22.0, 15.0);
+                // Laces
+                pb.move_to(11.0, 10.5);
+                pb.line_to(12.0, 13.0);
+                pb.move_to(14.5, 11.7);
+                pb.line_to(15.5, 14.0);
+            }),
+        )],
+        // A zipped jacket, front view
+        "coat" | "jacket" => vec![(
+            Stroke,
+            build(|pb| {
+                pb.move_to(9.0, 3.0);
+                pb.line_to(4.8, 4.6);
+                pb.cubic_to(4.0, 4.9, 3.5, 5.6, 3.4, 6.4);
+                pb.line_to(2.5, 17.0);
+                pb.line_to(5.5, 17.5);
+                pb.line_to(6.0, 11.0);
+                pb.line_to(6.0, 21.0);
+                pb.line_to(18.0, 21.0);
+                pb.line_to(18.0, 11.0);
+                pb.line_to(18.5, 17.5);
+                pb.line_to(21.5, 17.0);
+                pb.line_to(20.6, 6.4);
+                pb.cubic_to(20.5, 5.6, 20.0, 4.9, 19.2, 4.6);
+                pb.line_to(15.0, 3.0);
+                // Collar and zip
+                pb.move_to(9.0, 3.0);
+                pb.line_to(12.0, 7.0);
+                pb.line_to(15.0, 3.0);
+                pb.move_to(12.0, 7.0);
+                pb.line_to(12.0, 21.0);
+            }),
+        )],
         _ => vec![(Stroke, build(|pb| pb.push_circle(12.0, 12.0, 8.0)))],
     }
 }
@@ -1311,6 +1444,12 @@ pub const SHEET: &[&str] = &[
     "heart",
     "star",
     "gamepad",
+    "bread",
+    "milk",
+    "backpack",
+    "sock",
+    "shoe",
+    "coat",
 ];
 
 /// Draw a named line icon whose 24x24 box has its top-left corner at (x, y).
