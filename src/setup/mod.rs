@@ -98,6 +98,12 @@ pub const ICONS: &[&str] = &[
     "gamepad",
     "heart",
     "star",
+    "bread",
+    "milk",
+    "backpack",
+    "sock",
+    "shoe",
+    "coat",
 ];
 
 struct Inner {
