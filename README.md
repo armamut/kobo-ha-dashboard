@@ -38,7 +38,8 @@ A touch-friendly [Home Assistant](https://www.home-assistant.io/) dashboard for 
 | Kobo Aura | ✅ Tested by [@digt100](https://github.com/digt100) ([#2](https://github.com/armamut/kobo-ha-dashboard/issues/2)), touch by [@suzakuprod](https://github.com/suzakuprod) ([#5](https://github.com/armamut/kobo-ha-dashboard/issues/5)) |
 | Kobo Nia | ✅ Tested by [@qpeten](https://github.com/qpeten) ([#4](https://github.com/armamut/kobo-ha-dashboard/issues/4)) |
 | Kobo Touch (N905C) | ✅ Tested by [@szab0lcs](https://github.com/szab0lcs) ([#7](https://github.com/armamut/kobo-ha-dashboard/issues/7)) |
-| Other oldest Kobos (Mini, Aura HD, Glo HD) | 🟡 Experimental, untested |
+| Kobo Mini | ✅ Tested by [@Fil-ibert](https://github.com/Fil-ibert) on firmware 4.26.16704 ([#17](https://github.com/armamut/kobo-ha-dashboard/issues/17)) |
+| Other oldest Kobos (Aura HD, Glo HD) | 🟡 Experimental, untested |
 | Tolino Shine 5, Shine Color, Vision Color (Kobo-based) | 🟡 Experimental |
 
 The setup tool recognises these models automatically when they are connected: Clara Colour, Clara BW, Libra Colour, the Tolino models, and the older Glo, Aura, Nia, Glo HD, Aura HD, Aura H2O, Touch and Mini. Others can be picked from the **Kobo model** list. The model sets the preview size. On the device itself, the dashboard always uses the real screen resolution, so a wrong choice doesn't break anything.
