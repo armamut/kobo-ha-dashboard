@@ -622,6 +622,12 @@ fn icon_name(icon: Option<&Value>) -> Option<String> {
         "washing_machine" => "washer",
         "air_conditioner" => "snowflake",
         "house" | "home_assistant" => "home",
+        "bread_slice" | "bread_slice_outline" | "baguette" | "food_croissant" => "bread",
+        "cup" | "cup_outline" | "glass_mug_variant" | "baby_bottle_outline" => "milk",
+        "bag_personal" | "bag_personal_outline" | "school" | "school_outline" | "bag_checked" => "backpack",
+        "socks" => "sock",
+        "shoe_sneaker" | "shoe_formal" | "shoe_heel" | "shoe_ballet" | "shoe_cleat" => "shoe",
+        "coat_rack" | "tshirt_crew" | "tshirt_crew_outline" | "hanger" => "coat",
         other => other,
     };
     crate::setup::ICONS.contains(&alias).then(|| alias.to_string())
