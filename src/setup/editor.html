@@ -49,7 +49,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; pa
 @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
 label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 label.field.full { grid-column: 1 / -1; }
-input[type=text], input[type=password], input[type=number], input[type=url], select {
+input[type=text], input[type=password], input[type=number], input[type=url], input[type=time], select {
   width: 100%; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); font-weight: 400; color: var(--text);
 }
 /* Own arrow with room to breathe instead of the browser's edge-hugging one */
@@ -62,6 +62,8 @@ select {
 }
 select.compact { padding: 4px 30px 4px 9px !important; background-position: right 9px center; background-size: 13px; font-size: 13px; width: auto; }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+/* The clock icon and digits follow the theme */
+input[type=time] { color-scheme: light dark; font-family: inherit; font-size: inherit; }
 input[type=color] { width: 48px; height: 38px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); }
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--text); }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -530,6 +532,27 @@ a.btn.primary { color: var(--accent-ink); }
         </label>
       </div>
       <p class="hint" style="margin-top:12px" data-i18n="connect.sleep_hint"></p>
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="nightOn"> <span data-i18n="connect.night"></span></label>
+      <div id="nightOpts" class="hidden">
+        <div class="grid2" style="margin-top:8px">
+          <label class="field"><span data-i18n="connect.night_from"></span>
+            <input id="nightStart" type="time" step="60">
+          </label>
+          <label class="field"><span data-i18n="connect.night_until"></span>
+            <input id="nightEnd" type="time" step="60">
+          </label>
+          <label class="field"><span data-i18n="connect.night_every"></span>
+            <select id="nightWake">
+              <option value="3600" data-i18n="connect.night_every_1h"></option>
+              <option value="7200" data-i18n="connect.night_every_2h"></option>
+              <option value="10800" data-i18n="connect.night_every_3h"></option>
+              <option value="14400" data-i18n="connect.night_every_4h"></option>
+              <option value="21600" data-i18n="connect.night_every_6h"></option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <p class="hint" style="margin-top:8px" data-i18n="connect.night_hint"></p>
       <div class="grid2" style="margin-top:14px">
         <label class="field"><span data-i18n="connect.keep_awake"></span>
           <select id="keepAwake">
@@ -1160,6 +1183,22 @@ function bindConnect() {
   bind("lightTimeout", () => String(cfg.device.frontlight_timeout_secs || 0), (v) => (cfg.device.frontlight_timeout_secs = parseInt(v) || 0), "change");
   bind("sleepAfter", () => String(cfg.device.sleep_after_secs || 0), (v) => (cfg.device.sleep_after_secs = parseInt(v) || 0), "change");
   bind("sleepWake", () => String(cfg.device.sleep_wake_secs || 900), (v) => (cfg.device.sleep_wake_secs = parseInt(v) || 900), "change");
+  // Night hours: both times set, or both empty (off)
+  $("nightOn").addEventListener("change", () => {
+    if ($("nightOn").checked) {
+      cfg.device.night_start = cfg.device.night_start || "23:00";
+      cfg.device.night_end = cfg.device.night_end || "07:00";
+      if (cfg.device.night_start === cfg.device.night_end) cfg.device.night_end = "07:00";
+    } else {
+      cfg.device.night_start = "";
+      cfg.device.night_end = "";
+    }
+    showNightOpts();
+    sync();
+  });
+  bind("nightStart", () => cfg.device.night_start || "", (v) => (cfg.device.night_start = v), "change");
+  bind("nightEnd", () => cfg.device.night_end || "", (v) => (cfg.device.night_end = v), "change");
+  bind("nightWake", () => String(cfg.device.night_wake_secs || 10800), (v) => (cfg.device.night_wake_secs = parseInt(v) || 10800), "change");
   bind("keepAwake", () => cfg.device.keep_awake_button || "auto", (v) => (cfg.device.keep_awake_button = v), "change");
   bind("language", () => cfg.theme.language, (v) => { cfg.theme.language = v; ensureFont(); }, "change");
   $("model").addEventListener("change", () => { $("modelNote").classList.add("hidden"); setModel($("model").value); });
@@ -1176,6 +1215,7 @@ function bindConnect() {
   });
   bind("batteryEntity", () => cfg.home_assistant.battery_entity, (v) => (cfg.home_assistant.battery_entity = v.trim() || "sensor.kobo_battery"));
   showBatteryOpts();
+  showNightOpts();
 
   $("toggleToken").onclick = () => {
     const t = $("haToken");
@@ -2694,6 +2734,21 @@ function clockValue() {
   return cfg.theme.show_clock === false ? "off" : cfg.theme.time_format;
 }
 
+/// "7:00" (hand-edited) as "07:00" for a time field; "" when not a time.
+function clockField(v) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((v || "").trim());
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+}
+
+function showNightOpts() {
+  const on = !!(clockField(cfg.device.night_start) && clockField(cfg.device.night_end));
+  $("nightOn").checked = on;
+  $("nightOpts").classList.toggle("hidden", !on);
+  $("nightStart").value = clockField(cfg.device.night_start);
+  $("nightEnd").value = clockField(cfg.device.night_end);
+  $("nightWake").value = selectValue("nightWake", cfg.device.night_wake_secs || 10800);
+}
+
 function showBatteryOpts() {
   $("reportBattery").checked = !!cfg.home_assistant.report_battery;
   $("batteryOpts").classList.toggle("hidden", !cfg.home_assistant.report_battery);
@@ -2711,6 +2766,7 @@ function bindAllFields() {
     $(id).value = v ?? "";
   }
   showBatteryOpts();
+  showNightOpts();
 }
 
 async function boot() {

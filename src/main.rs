@@ -102,6 +102,9 @@ const BATTERY_EMPTY_RETRY: Duration = Duration::from_secs(60);
 /// Wake-ups by something else than the user or the timer (the Wi-Fi/Bluetooth
 /// chip while Bluetooth is on) before the sleep period is waited out awake.
 const OTHER_WAKES_MAX: u32 = 3;
+/// In the night hours, sleep again this long after the last tap (or sooner
+/// when `sleep_after_secs` is shorter).
+const NIGHT_IDLE: Duration = Duration::from_secs(120);
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
@@ -338,16 +341,34 @@ async fn run_device(config: AppConfig, ha_client: HaClient, once: bool) -> Resul
         .unwrap_or_else(|| PathBuf::from("/mnt/onboard/.kobo-ha/wifi.sh"));
     let sleep_after = Duration::from_secs(config.device.sleep_after_secs as u64);
     let sleep_wake = Duration::from_secs(config.device.sleep_wake_secs.max(120) as u64);
-    let mut sleep_enabled = if sleep_after.is_zero() {
-        tracing::info!("Sleep mode: disabled (sleep_after_secs = 0)");
+    // Night hours: sleep right away, wake less often, and at the end of the night.
+    let night = config.device.night_hours();
+    let night_wake = Duration::from_secs(config.device.night_wake_secs.max(120) as u64);
+    let night_idle = if sleep_after.is_zero() { NIGHT_IDLE } else { sleep_after.min(NIGHT_IDLE) };
+    let day_sleep = !sleep_after.is_zero();
+    // Sleep mode works and something uses it (the day timeout or the night hours).
+    let mut sleep_enabled = if !day_sleep && night.is_none() {
+        tracing::info!("Sleep mode: disabled (sleep_after_secs = 0, no night hours)");
         false
     } else if let Some(reason) = power::sleep_unsupported_reason(&wifi_script) {
         tracing::warn!("Sleep mode: unavailable, {}", reason);
         false
     } else {
-        tracing::info!("Sleep mode: after {:?} without taps, waking every {:?}", sleep_after, sleep_wake);
+        if day_sleep {
+            tracing::info!("Sleep mode: after {:?} without taps, waking every {:?}", sleep_after, sleep_wake);
+        }
+        if let Some((start, end)) = night {
+            tracing::info!(
+                "Night hours: {}-{}, sleeping {:?} after a tap, waking every {:?}",
+                start.format("%H:%M"),
+                end.format("%H:%M"),
+                night_idle,
+                night_wake
+            );
+        }
         true
     };
+    let is_night = |now: chrono::DateTime<chrono::Utc>| night.is_some_and(|n| in_night(ui::widgets::header::to_local(now, &config.theme).time(), n));
     // The power-button press that wakes the device must not count as "exit".
     let mut ignore_power_until = Instant::now();
     // Sleep rounds in a row where the kernel refused to suspend.
@@ -398,8 +419,24 @@ async fn run_device(config: AppConfig, ha_client: HaClient, once: bool) -> Resul
         };
         let sleep_deadline = if sleep_requested {
             Some(tokio::time::Instant::now())
+        } else if sleep_enabled && !keep_awake {
+            let day = day_sleep.then(|| tokio::time::Instant::from_std(last_activity + sleep_after));
+            // At night: soon after the last tap; by day: when the night starts.
+            let night_at = night.map(|(start, _)| {
+                let now = chrono::Utc::now();
+                let at = if is_night(now) {
+                    now
+                } else {
+                    next_clock_time(ui::widgets::header::to_local(now, &config.theme), start)
+                };
+                instant_at(at).max(tokio::time::Instant::from_std(last_activity + night_idle))
+            });
+            match (day, night_at) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            }
         } else {
-            (sleep_enabled && !keep_awake).then(|| tokio::time::Instant::from_std(last_activity + sleep_after))
+            None
         };
         tokio::select! {
             _ = async {
@@ -439,9 +476,19 @@ async fn run_device(config: AppConfig, ha_client: HaClient, once: bool) -> Resul
                     renderer.frontlight = Some(false);
                 }
                 loop {
+                    let now = chrono::Utc::now();
+                    if !day_sleep && !is_night(now) {
+                        // Only the night hours sleep, and they are over.
+                        tracing::info!("Night hours over: staying awake");
+                        break;
+                    }
                     // The wake-up time on the screen is the alarm itself, so it
                     // can't drift from the drawing and Wi-Fi time before suspending.
-                    let alarm_at = wake_time(chrono::Utc::now(), sleep_wake);
+                    let alarm_at = match night {
+                        // At night: less often, and at the end of the night.
+                        Some((_, end)) if is_night(now) => wake_time(now, night_wake).min(next_clock_time(ui::widgets::header::to_local(now, &config.theme), end)),
+                        _ => wake_time(now, sleep_wake),
+                    };
                     renderer.sleep_until = Some(ui::widgets::header::format_time(&ui::widgets::header::to_local(alarm_at, &config.theme), &config.theme));
                     redraw(&mut renderer, &mut canvas, &config, active_page, &ha_client).await;
                     flush(&mut fb, &canvas, true);
@@ -692,7 +739,7 @@ async fn run_device(config: AppConfig, ha_client: HaClient, once: bool) -> Resul
                     InputEvent::PowerButton if last_power_press.elapsed() < Duration::from_secs(2) => continue,
                     InputEvent::PowerButton => {
                         last_power_press = Instant::now();
-                        if sleep_enabled && !power::is_plugged() && !power::bluetooth_on() {
+                        if sleep_enabled && (day_sleep || is_night(chrono::Utc::now())) && !power::is_plugged() && !power::bluetooth_on() {
                             tracing::info!("Power button pressed: going to sleep");
                             sleep_requested = true;
                             if keep_awake {
@@ -1020,6 +1067,35 @@ fn wake_time(now: chrono::DateTime<chrono::Utc>, every: Duration) -> chrono::Dat
     }
 }
 
+/// The night hours: (start, end) as times of day.
+type NightHours = (chrono::NaiveTime, chrono::NaiveTime);
+
+/// Is this time of day in the night hours? The start is, the end isn't; a
+/// night can cross midnight (23:00-07:00).
+fn in_night(t: chrono::NaiveTime, (start, end): NightHours) -> bool {
+    if start < end {
+        (start..end).contains(&t)
+    } else {
+        t >= start || t < end
+    }
+}
+
+/// The next moment after `now` that the clock (in `now`'s offset) shows `at`.
+fn next_clock_time(now: chrono::DateTime<chrono::FixedOffset>, at: chrono::NaiveTime) -> chrono::DateTime<chrono::Utc> {
+    use chrono::TimeZone;
+    let today = now.date_naive().and_time(at);
+    let mut t = now.offset().from_local_datetime(&today).single().unwrap_or(now);
+    if t <= now {
+        t += chrono::Duration::days(1);
+    }
+    t.with_timezone(&chrono::Utc)
+}
+
+/// A wall-clock time as a timer deadline (now if it has passed).
+fn instant_at(at: chrono::DateTime<chrono::Utc>) -> tokio::time::Instant {
+    tokio::time::Instant::now() + (at - chrono::Utc::now()).to_std().unwrap_or_default()
+}
+
 /// Seconds from now until `at` (at least 1, for the RTC alarm).
 fn seconds_until(at: chrono::DateTime<chrono::Utc>) -> u64 {
     (at - chrono::Utc::now()).num_seconds().max(1) as u64
@@ -1115,6 +1191,34 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
     use chrono::TimeZone;
+
+    #[test]
+    fn night_hours_can_cross_midnight() {
+        let t = |h, m| chrono::NaiveTime::from_hms_opt(h, m, 0).unwrap();
+        let overnight = (t(23, 0), t(7, 0));
+        assert!(in_night(t(23, 0), overnight));
+        assert!(in_night(t(2, 30), overnight));
+        assert!(in_night(t(6, 59), overnight));
+        assert!(!in_night(t(7, 0), overnight));
+        assert!(!in_night(t(12, 0), overnight));
+        let afternoon = (t(13, 0), t(15, 0));
+        assert!(in_night(t(14, 0), afternoon));
+        assert!(!in_night(t(15, 0), afternoon));
+        assert!(!in_night(t(1, 0), afternoon));
+    }
+
+    #[test]
+    fn the_next_clock_time_is_today_or_tomorrow_in_local_time() {
+        let tz = chrono::FixedOffset::east_opt(3600).unwrap();
+        let t = |h, m| chrono::NaiveTime::from_hms_opt(h, m, 0).unwrap();
+        let now = tz.with_ymd_and_hms(2026, 12, 13, 22, 30, 0).unwrap();
+        // 23:00 local today = 22:00 UTC
+        assert_eq!(next_clock_time(now, t(23, 0)), chrono::Utc.with_ymd_and_hms(2026, 12, 13, 22, 0, 0).unwrap());
+        // 07:00 local tomorrow = 06:00 UTC
+        assert_eq!(next_clock_time(now, t(7, 0)), chrono::Utc.with_ymd_and_hms(2026, 12, 14, 6, 0, 0).unwrap());
+        // Exactly now: the next one is tomorrow
+        assert_eq!(next_clock_time(now, t(22, 30)), chrono::Utc.with_ymd_and_hms(2026, 12, 14, 21, 30, 0).unwrap());
+    }
 
     #[test]
     fn wake_time_is_the_whole_minute_shown_on_screen() {

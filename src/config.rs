@@ -113,6 +113,25 @@ pub struct DeviceConfig {
     /// empty" and sleep until the Kobo is charged (0 = never).
     #[serde(default = "default_battery_critical_percent")]
     pub battery_critical_percent: u32,
+
+    /// Night hours, "HH:MM" local time (both empty = off): the Kobo sleeps
+    /// right away and wakes every `night_wake_secs`, and at `night_end`.
+    #[serde(default)]
+    pub night_start: String,
+    #[serde(default)]
+    pub night_end: String,
+    /// While asleep in the night hours, wake up this often to refresh.
+    #[serde(default = "default_night_wake_secs")]
+    pub night_wake_secs: u32,
+}
+
+fn default_night_wake_secs() -> u32 {
+    10800
+}
+
+/// "HH:MM" (or "H:MM") as a time of day.
+fn parse_clock_time(s: &str) -> Option<chrono::NaiveTime> {
+    chrono::NaiveTime::parse_from_str(s.trim(), "%H:%M").ok()
 }
 
 fn default_sleep_wake_secs() -> u32 {
@@ -162,11 +181,21 @@ impl Default for DeviceConfig {
             keep_awake_button: default_auto(),
             sleep_wake_secs: default_sleep_wake_secs(),
             battery_critical_percent: default_battery_critical_percent(),
+            night_start: String::new(),
+            night_end: String::new(),
+            night_wake_secs: default_night_wake_secs(),
         }
     }
 }
 
 impl DeviceConfig {
+    /// The night hours as (start, end), when both are set, valid and differ.
+    pub fn night_hours(&self) -> Option<(chrono::NaiveTime, chrono::NaiveTime)> {
+        let start = parse_clock_time(&self.night_start)?;
+        let end = parse_clock_time(&self.night_end)?;
+        (start != end).then_some((start, end))
+    }
+
     /// Canvas size for previews: explicit size, else the model's, else Clara.
     pub fn get_dimensions(&self) -> (u32, u32) {
         self.resolve_dimensions(None)
@@ -979,6 +1008,18 @@ impl AppConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn night_hours_need_two_different_valid_times() {
+        let dev = |yaml: &str| serde_yaml::from_str::<DeviceConfig>(yaml).unwrap();
+        let t = |h, m| chrono::NaiveTime::from_hms_opt(h, m, 0).unwrap();
+        assert_eq!(dev("{}").night_hours(), None);
+        assert_eq!(dev("{}").night_wake_secs, 10800);
+        assert_eq!(dev("{night_start: '23:00', night_end: '7:00'}").night_hours(), Some((t(23, 0), t(7, 0))));
+        assert_eq!(dev("{night_start: '23:00'}").night_hours(), None);
+        assert_eq!(dev("{night_start: '23:00', night_end: '23:00'}").night_hours(), None);
+        assert_eq!(dev("{night_start: 'late', night_end: '07:00'}").night_hours(), None);
+    }
 
     #[test]
     fn update_interval_defaults_to_a_minute_and_honours_the_old_setting() {

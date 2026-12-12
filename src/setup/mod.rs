@@ -648,7 +648,7 @@ async fn draw_preview(s: &Shared, page: usize, sleep: bool) -> (Canvas, ScreenRe
     // Most Kobos have a frontlight; show its button as on the device.
     renderer.frontlight = Some(!light_off);
     // The eye button, where the Kobo would have it: something to keep awake from
-    let has_timers = config.device.sleep_after_secs > 0 || config.device.frontlight_timeout_secs > 0;
+    let has_timers = config.device.sleep_after_secs > 0 || config.device.frontlight_timeout_secs > 0 || config.device.night_hours().is_some();
     renderer.keep_awake = has_timers.then_some(keep_awake);
     renderer.device_status = Some((Some(battery), false, Some(true)));
     if sleep {
