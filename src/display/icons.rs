@@ -1437,6 +1437,29 @@ fn icon_shapes(name: &str) -> Vec<(Mode, Option<Path>)> {
                 pb.cubic_to(18.5, 5.0, 20.0, 9.0, 22.0, 7.0);
             }),
         )],
+        // An apple with a stalk and a leaf
+        "apple" => vec![(
+            Stroke,
+            build(|pb| {
+                pb.move_to(12.0, 8.0);
+                pb.cubic_to(13.5, 6.5, 16.5, 6.0, 18.5, 7.5);
+                pb.cubic_to(21.0, 9.5, 21.0, 14.0, 19.0, 17.5);
+                pb.cubic_to(17.5, 20.0, 15.5, 21.5, 13.5, 21.0);
+                pb.cubic_to(12.8, 20.8, 11.2, 20.8, 10.5, 21.0);
+                pb.cubic_to(8.5, 21.5, 6.5, 20.0, 5.0, 17.5);
+                pb.cubic_to(3.0, 14.0, 3.0, 9.5, 5.5, 7.5);
+                pb.cubic_to(7.5, 6.0, 10.5, 6.5, 12.0, 8.0);
+                pb.close();
+                // Stalk
+                pb.move_to(12.0, 8.0);
+                pb.cubic_to(12.0, 6.0, 12.3, 4.0, 13.0, 2.5);
+                // Leaf
+                pb.move_to(12.6, 4.5);
+                pb.cubic_to(13.8, 2.8, 16.0, 2.3, 17.5, 2.8);
+                pb.cubic_to(16.8, 4.6, 14.6, 5.4, 12.6, 4.5);
+                pb.close();
+            }),
+        )],
         _ => vec![(Stroke, build(|pb| pb.push_circle(12.0, 12.0, 8.0)))],
     }
 }
@@ -1484,6 +1507,7 @@ pub const SHEET: &[&str] = &[
     "coat",
     "glasses",
     "toothbrush",
+    "apple",
 ];
 
 /// Draw a named line icon whose 24x24 box has its top-left corner at (x, y).

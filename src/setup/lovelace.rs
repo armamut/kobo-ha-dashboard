@@ -629,6 +629,7 @@ fn icon_name(icon: Option<&Value>) -> Option<String> {
         "socks" => "sock",
         "shoe_sneaker" | "shoe_formal" | "shoe_heel" | "shoe_ballet" | "shoe_cleat" => "shoe",
         "coat_rack" => "coat",
+        "food_apple" | "food_apple_outline" => "apple",
         other => other,
     };
     crate::setup::ICONS.contains(&alias).then(|| alias.to_string())
@@ -651,6 +652,7 @@ mod tests {
             ("mdi:socks", "sock"),
             ("mdi:shoe-sneaker", "shoe"),
             ("mdi:coat-rack", "coat"),
+            ("mdi:food-apple", "apple"),
         ] {
             assert_eq!(icon(mdi).as_deref(), Some(ours), "{mdi}");
         }
