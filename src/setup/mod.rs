@@ -104,6 +104,8 @@ pub const ICONS: &[&str] = &[
     "sock",
     "shoe",
     "coat",
+    "glasses",
+    "toothbrush",
 ];
 
 struct Inner {
