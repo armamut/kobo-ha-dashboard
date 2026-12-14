@@ -105,14 +105,20 @@ pub(crate) fn render_toggle_card(
     // gets a larger badge and the status below the title, so a row of them
     // reads at a glance (a checklist of chores, say).
     if let Some((badge, tall)) = stacked_badge(rect.w, rect.h, level_pct.is_some()) {
-        let block = badge + 12.0 + if tall { type_scale::TITLE + 8.0 + type_scale::LABEL } else { 26.0 };
+        // A tall card uses the title size when the title fits, like the row layout
+        let title_size = if tall && canvas.measure_text(title, type_scale::TITLE, true).0 <= rect.w - 24.0 {
+            type_scale::TITLE
+        } else {
+            type_scale::LABEL
+        };
+        let block = badge + 12.0 + if tall { title_size + 8.0 + type_scale::LABEL } else { 26.0 };
         let by = rect.y + (rect.h - block) / 2.0;
         draw_icon_badge(canvas, theme, rect.x + (rect.w - badge) / 2.0, by, badge, icon, badge_tone, is_on);
         canvas.draw_text_fit(
             title,
             rect.x + rect.w / 2.0,
             by + badge + 12.0,
-            if tall { type_scale::TITLE } else { type_scale::LABEL },
+            title_size,
             true,
             theme.text,
             TextAlign::Center,
@@ -122,7 +128,7 @@ pub(crate) fn render_toggle_card(
             canvas.draw_text_fit(
                 subtitle,
                 rect.x + rect.w / 2.0,
-                by + badge + 12.0 + type_scale::TITLE + 8.0,
+                by + badge + 12.0 + title_size + 8.0,
                 type_scale::LABEL,
                 false,
                 if is_on { theme.text } else { theme.text_muted },
