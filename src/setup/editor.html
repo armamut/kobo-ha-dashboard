@@ -782,6 +782,8 @@ const CARD_TYPES = {
     fields: [["entity_id"], ["title"], ["unit", "text", "design.unit_optional"], ["icon"], ["show_graph", "bool", "design.show_graph"], ["large_value", "bool", "design.large_value"], ["state_on", "text", "design.state_on"], ["state_off", "text", "design.state_off"]] },
   sensor_grid: { icon: "layers", defaults: { sensors: [] },
     fields: [["title", "text", "design.title_optional"], ["sensors", "list", "design.sensors", { max: 8, domains: SENSOR_DOMAINS, item: "sensor" }], ["large_value", "bool", "design.large_value"]] },
+  calendar: { icon: "calendar", defaults: { calendars: [], days: 14 },
+    fields: [["title", "text", "design.title_optional"], ["calendars", "list", "design.calendars", { max: 6, domains: ["calendar"], item: "calendar" }], ["days", "number", "design.calendar_days", { min: 1, max: 90 }]] },
   media_player: { icon: "music", domains: ["media_player"], fields: [["entity_id"], ["title"]] },
   scenes_row: { icon: "play", defaults: { scenes: [] },
     fields: [["title", "text", "design.title_optional"], ["scenes", "list", "design.buttons", { max: 6, domains: ACTION_DOMAINS, item: "scene" }]] },
@@ -1386,7 +1388,7 @@ async function generate() {
 /// The add panel's groups, in order. A camera is a picture card with a
 /// camera entity.
 const PALETTE = [
-  ["ws.group_page", ["heading", "weather"]],
+  ["ws.group_page", ["heading", "weather", "calendar"]],
   ["ws.group_controls", ["light", "switch", "climate", "cover", "vacuum", "media_player", "scene", "scenes_row"]],
   ["ws.group_values", ["sensor", "sensor_grid", "glance", "progress"]],
   ["ws.group_charts", ["statistics", "breakdown"]],
@@ -1927,6 +1929,7 @@ function cardSummary(c) {
   const title = c.title || (e ? shortName(e) : "") || typeLabel(cardKind(c));
   let sub = c.entity_id || "";
   if (c.type === "sensor_grid") sub = T("design.sensors_count", { n: (c.sensors || []).length });
+  if (c.type === "calendar") sub = T("design.calendars_count", { n: (c.calendars || []).length });
   if (c.type === "scenes_row") sub = T("design.buttons_count", { n: (c.scenes || []).length });
   const tags = [el("span", { class: "tag" }, typeLabel(cardKind(c)))];
   if (entities.length && c.entity_id && !e) tags.push(el("span", { class: "tag err", title: T("design.not_found_title") }, T("design.not_found")));
@@ -2126,7 +2129,7 @@ function listEditor(c, key, label, opts) {
     wrap.append(el("div", { class: "subitem" },
       el("label", { class: "field" }, T("design.entity"), input, meta),
       el("label", { class: "field" }, T("design.label"), title),
-      el("label", { class: "field" }, T("design.icon"), iconSelect(item.icon, (v) => { if (v) item.icon = v; else if (opts.item === "scene") item.icon = "play"; else delete item.icon; sync(); }, opts.item !== "scene", "zap")),
+      opts.item === "calendar" ? "" : el("label", { class: "field" }, T("design.icon"), iconSelect(item.icon, (v) => { if (v) item.icon = v; else if (opts.item === "scene") item.icon = "play"; else delete item.icon; sync(); }, opts.item !== "scene", "zap")),
       ...extraFields,
       // Order: up, down, and out
       el("div", { class: "row subitem-tools" },

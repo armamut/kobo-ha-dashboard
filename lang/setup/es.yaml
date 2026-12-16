@@ -222,6 +222,9 @@ layout:
   auto: "Colocar automáticamente"
   auto_title: "Volver a colocar esta página a partir de sus tarjetas"
 design:
+  calendars: "Calendarios"
+  calendar_days: "Días por delante"
+  calendars_count: "{n} calendarios"
   pages: "Páginas"
   add_page: "+ Añadir página"
   new_page: "Página nueva"
@@ -314,6 +317,7 @@ design:
   image_memory_hint: "Los Kobo antiguos solo tienen 256–512 MB de memoria. Mantén esta imagen pequeña, por ejemplo 1920×1080 o menos; una captura de cámara grande puede agotar la memoria del panel. Las imágenes mayores de 4K no se muestran."
 
 card_types:
+  calendar: "Calendario"
   picture: "Imagen (archivo)"
   breakdown: "Reparto (anillo)"
   progress: "Barra de progreso"

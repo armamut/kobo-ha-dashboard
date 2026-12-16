@@ -127,3 +127,9 @@ update:
   how: "To install it, connect the Kobo to a computer and open the setup tool: it shows the new version and where to download it."
   skip: "Skip this version"
   close: "Close"
+
+calendar:
+  tomorrow: "Tomorrow"
+  all_day: "All day"
+  none: "No events"
+  more: "+{n} more"

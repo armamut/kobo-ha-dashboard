@@ -226,6 +226,9 @@ layout:
   auto: "Arrange automatically"
   auto_title: "Lay this page out again from its cards"
 design:
+  calendars: "Calendars"
+  calendar_days: "Days ahead"
+  calendars_count: "{n} calendars"
   pages: "Pages"
   add_page: "+ Add page"
   new_page: "New page"
@@ -318,6 +321,7 @@ design:
   image_memory_hint: "Older Kobos have only 256–512 MB of memory. Keep this picture small, for example 1920×1080 or less; a large camera snapshot can make the dashboard run out of memory. Pictures larger than 4K are not shown."
 
 card_types:
+  calendar: "Calendar"
   picture: "Picture (file)"
   breakdown: "Breakdown (ring)"
   progress: "Progress bar"

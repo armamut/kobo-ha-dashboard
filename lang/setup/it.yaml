@@ -222,6 +222,9 @@ layout:
   auto: "Disponi automaticamente"
   auto_title: "Ridisponi questa pagina a partire dalle sue schede"
 design:
+  calendars: "Calendari"
+  calendar_days: "Giorni in anticipo"
+  calendars_count: "{n} calendari"
   pages: "Pagine"
   add_page: "+ Aggiungi pagina"
   new_page: "Nuova pagina"
@@ -314,6 +317,7 @@ design:
   image_memory_hint: "I Kobo più vecchi hanno solo 256–512 MB di memoria. Mantieni piccola questa immagine, ad esempio 1920×1080 o meno; un'istantanea di una telecamera molto grande può esaurire la memoria della dashboard. Le immagini più grandi di 4K non vengono mostrate."
 
 card_types:
+  calendar: "Calendario"
   picture: "Immagine (file)"
   breakdown: "Ripartizione (anello)"
   progress: "Barra di avanzamento"

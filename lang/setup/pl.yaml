@@ -222,6 +222,9 @@ layout:
   auto: "Ułóż automatycznie"
   auto_title: "Ułóż tę stronę od nowa z jej kart"
 design:
+  calendars: "Kalendarze"
+  calendar_days: "Dni naprzód"
+  calendars_count: "Kalendarze: {n}"
   pages: "Strony"
   add_page: "+ Dodaj stronę"
   new_page: "Nowa strona"
@@ -314,6 +317,7 @@ design:
   image_memory_hint: "Starsze Kobo mają tylko 256–512 MB pamięci. Używaj małego obrazu, na przykład 1920×1080 lub mniejszego; duży zrzut z kamery może wyczerpać pamięć panelu. Obrazy większe niż 4K nie są wyświetlane."
 
 card_types:
+  calendar: "Kalendarz"
   picture: "Obraz (plik)"
   breakdown: "Podział (pierścień)"
   progress: "Pasek postępu"

@@ -13,6 +13,7 @@ use tokio::sync::RwLock;
 pub const HISTORY_ATTR: &str = "__history";
 
 /// Forecasts and graph history change slowly; fetching them rarely saves power.
+const CALENDAR_REFRESH: Duration = Duration::from_secs(900);
 const HISTORY_REFRESH: Duration = Duration::from_secs(1800);
 /// Pictures change at most daily (a rendered chart), so fetch them rarely.
 const IMAGE_REFRESH: Duration = Duration::from_secs(6 * 3600);
@@ -59,6 +60,8 @@ pub struct HaClient {
     /// fetched in the background, after the refresh that started them.
     redraw: Arc<std::sync::Mutex<Option<tokio::sync::mpsc::Sender<()>>>>,
     extras: Arc<RwLock<Extras>>,
+    /// Calendars shown, and how many days ahead
+    calendar_requests: Arc<Vec<(String, u32)>>,
     last_update: Arc<RwLock<Option<chrono::DateTime<chrono::Utc>>>>,
     /// Every entity the dashboard shows (the WebSocket subscription list)
     pub(crate) entity_ids: Arc<Vec<String>>,
@@ -87,6 +90,9 @@ pub(crate) struct StatRequest {
 #[derive(Default)]
 struct Extras {
     forecasts: HashMap<String, Value>,
+    /// Per calendar entity, its upcoming events
+    calendars: HashMap<String, Value>,
+    last_calendar_fetch: Option<Instant>,
     history: HashMap<String, Vec<f32>>,
     /// Thermostat graphs: `[[ms, room, target, 1 heating / 2 cooling / 0], ...]`
     climate: HashMap<String, Value>,
@@ -142,6 +148,7 @@ impl HaClient {
             extras_running: Arc::new(AtomicBool::new(false)),
             redraw: Arc::new(std::sync::Mutex::new(None)),
             extras: Arc::new(RwLock::new(Extras::default())),
+            calendar_requests: Arc::new(Vec::new()),
             last_update: Arc::new(RwLock::new(None)),
             entity_ids: Arc::new(Vec::new()),
             ws_live: Arc::new(AtomicBool::new(false)),
@@ -161,6 +168,7 @@ impl HaClient {
         let mut images = Vec::new();
         let mut climate = Vec::new();
         let mut all = Vec::new();
+        let mut calendars = std::collections::BTreeMap::<String, u32>::new();
         for card in app.pages.iter().flat_map(|p| p.cards.iter()).map(|c| &c.kind) {
             match card {
                 CardConfig::Weather { entity_id, .. } => weather.push(entity_id.clone()),
@@ -211,6 +219,14 @@ impl HaClient {
                 CardConfig::SensorGrid { sensors, .. } => all.extend(sensors.iter().map(|s| s.entity_id.clone())),
                 CardConfig::Glance { entities, .. } | CardConfig::Breakdown { entities, .. } => all.extend(entities.iter().map(|s| s.entity_id.clone())),
                 CardConfig::ScenesRow { scenes, .. } => all.extend(scenes.iter().map(|s| s.entity_id.clone())),
+                CardConfig::Calendar { calendars: items, days, .. } => {
+                    for item in items.iter().filter(|i| !i.entity_id.is_empty()) {
+                        // The same calendar on two cards: fetch the longer range
+                        let range = calendars.entry(item.entity_id.clone()).or_default();
+                        *range = (*range).max((*days).clamp(1, 90));
+                        all.push(item.entity_id.clone());
+                    }
+                }
                 CardConfig::Heading { .. } => {}
             }
         }
@@ -229,6 +245,7 @@ impl HaClient {
         climate.dedup();
         client.climate_graphs = Arc::new(climate);
         client.entity_ids = Arc::new(all);
+        client.calendar_requests = Arc::new(calendars.into_iter().collect());
         client
     }
 
@@ -268,6 +285,9 @@ impl HaClient {
     /// Forecast/history attributes are fetched separately; copy them onto a state.
     pub(crate) async fn decorate(&self, state: &mut EntityState) {
         let extras = self.extras.read().await;
+        if let Some(events) = extras.calendars.get(&state.entity_id) {
+            state.attributes.insert(crate::ui::widgets::calendar_card::EVENTS_ATTR.to_string(), events.clone());
+        }
         if let Some(fc) = extras.forecasts.get(&state.entity_id) {
             state.attributes.insert("forecast".to_string(), fc.clone());
         }
@@ -409,6 +429,23 @@ impl HaClient {
             )
         };
         let mut fetched = false;
+        let need_calendars = {
+            let ex = self.extras.read().await;
+            ex.last_calendar_fetch.map(|t| t.elapsed() > CALENDAR_REFRESH).unwrap_or(true)
+        };
+        if need_calendars && !self.calendar_requests.is_empty() {
+            fetched = true;
+            for (entity, days) in self.calendar_requests.iter() {
+                match self.fetch_calendar(entity, *days).await {
+                    // A failed calendar keeps the events it had
+                    Ok(events) => {
+                        self.extras.write().await.calendars.insert(entity.clone(), events);
+                    }
+                    Err(e) => tracing::warn!("Calendar fetch for {} failed: {}", entity, e),
+                }
+            }
+            self.extras.write().await.last_calendar_fetch = Some(Instant::now());
+        }
         if need_climate && !self.climate_graphs.is_empty() {
             fetched = true;
             match self.fetch_climate_history().await {
@@ -784,6 +821,21 @@ impl HaClient {
             }
         }
         Ok(out)
+    }
+
+    async fn fetch_calendar(&self, entity_id: &str, days: u32) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
+        let now = chrono::Utc::now();
+        let stamp = |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+        let resp = self
+            .client
+            .get(self.url(&format!("/api/calendars/{}", entity_id)))
+            .query(&[("start", stamp(now)), ("end", stamp(now + chrono::Duration::days(days as i64)))])
+            .send()
+            .await?;
+        if !resp.status().is_success() {
+            return Err(format!("HTTP {}", resp.status()).into());
+        }
+        crate::ha::read_json(resp).await
     }
 
     async fn fetch_forecast(&self, entity_id: &str) -> Result<Option<Value>, Box<dyn std::error::Error + Send + Sync>> {

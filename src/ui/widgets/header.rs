@@ -70,7 +70,11 @@ fn parse_offset(s: &str) -> Option<FixedOffset> {
 }
 
 pub fn format_time(t: &DateTime<FixedOffset>, theme_cfg: &ThemeConfig) -> String {
-    if theme_cfg.time_format == "12h" {
+    format_clock(t, &theme_cfg.time_format)
+}
+
+pub fn format_clock(t: &DateTime<FixedOffset>, time_format: &str) -> String {
+    if time_format == "12h" {
         let (pm, h) = t.hour12();
         format!("{}:{:02} {}", h, t.minute(), if pm { "PM" } else { "AM" })
     } else {

@@ -31,6 +31,7 @@ pub struct Theme {
     pub is_dark: bool,
     /// Times and dates are shown in this timezone (the configured one).
     pub utc_offset: chrono::FixedOffset,
+    pub time_12h: bool,
 
     pub accent: Tone,
     /// Lights on / warm
@@ -56,6 +57,7 @@ impl Theme {
         let radius = config.card_corner_radius;
         let accent_solid = Color::from_hex(&config.accent_color);
         let utc_offset = crate::ui::widgets::header::timezone(config);
+        let time_12h = config.time_format == "12h";
 
         match config.mode.to_lowercase().as_str() {
             "dark" => {
@@ -73,6 +75,7 @@ impl Theme {
                     card_radius: radius,
                     is_dark: true,
                     utc_offset,
+                    time_12h,
                     accent: tone(accent_solid),
                     warm: tone(Color::rgb(245, 166, 35)),
                     heat: tone(Color::rgb(239, 83, 80)),
@@ -103,6 +106,7 @@ impl Theme {
                     card_radius: radius,
                     is_dark: false,
                     utc_offset,
+                    time_12h,
                     accent: tone,
                     warm: tone,
                     heat: tone,
@@ -133,6 +137,7 @@ impl Theme {
                     card_radius: radius,
                     is_dark: false,
                     utc_offset,
+                    time_12h,
                     accent: tone(accent_solid),
                     warm: tone(Color::rgb(214, 125, 0)),
                     heat: tone(Color::rgb(196, 48, 43)),
@@ -166,6 +171,7 @@ impl Theme {
                     card_radius: radius,
                     is_dark: false,
                     utc_offset,
+                    time_12h,
                     accent: tone(accent_solid),
                     warm: tone(Color::rgb(240, 140, 0)),
                     heat: tone(Color::rgb(220, 38, 38)),

@@ -612,6 +612,16 @@ pub enum CardConfig {
         title: Option<String>,
         scenes: Vec<SceneItemConfig>,
     },
+    /// Upcoming events of one or more `calendar.*` entities
+    #[serde(rename = "calendar")]
+    Calendar {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        title: Option<String>,
+        calendars: Vec<CalendarItemConfig>,
+        /// How many days ahead to look
+        #[serde(default = "default_calendar_days")]
+        days: u32,
+    },
     /// Section title, as a Lovelace `heading` card
     #[serde(rename = "heading")]
     Heading {
@@ -753,6 +763,18 @@ impl ImageFit {
     pub fn is_contain(&self) -> bool {
         *self == ImageFit::Contain
     }
+}
+
+fn default_calendar_days() -> u32 {
+    14
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CalendarItemConfig {
+    pub entity_id: String,
+    /// Short label shown beside each event; the entity's name when empty
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub title: String,
 }
 
 fn default_stat_period() -> String {

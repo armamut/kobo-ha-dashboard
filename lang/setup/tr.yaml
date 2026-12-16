@@ -222,6 +222,9 @@ layout:
   auto: "Otomatik yerleştir"
   auto_title: "Bu sayfayı kartlarından yeniden yerleştir"
 design:
+  calendars: "Takvimler"
+  calendar_days: "İleriye dönük gün"
+  calendars_count: "{n} takvim"
   pages: "Sayfalar"
   add_page: "+ Sayfa ekle"
   new_page: "Yeni sayfa"
@@ -314,6 +317,7 @@ design:
   image_memory_hint: "Eski Kobo'ların yalnızca 256–512 MB belleği var. Bu resmi küçük tutun, örneğin 1920×1080 ya da daha küçük; büyük bir kamera görüntüsü panelin belleğini tüketebilir. 4K'dan büyük resimler gösterilmez."
 
 card_types:
+  calendar: "Takvim"
   picture: "Resim (dosya)"
   breakdown: "Dağılım (halka)"
   progress: "İlerleme çubuğu"
