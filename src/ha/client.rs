@@ -275,6 +275,16 @@ impl HaClient {
 
     /// Reconnect the live updates now (after Wi-Fi came back).
     pub fn reconnect_now(&self) {
+        // The timers behind these stand still while the Kobo is suspended, so
+        // after waking everything counts as out of date.
+        if let Ok(mut ex) = self.extras.try_write() {
+            ex.last_calendar_fetch = None;
+            ex.last_todo_fetch = None;
+            ex.last_forecast_fetch = None;
+            ex.last_history_fetch = None;
+            ex.last_stats_fetch = None;
+            ex.last_climate_fetch = None;
+        }
         self.ws_nudge.notify_one();
     }
 
