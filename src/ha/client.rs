@@ -13,6 +13,9 @@ use tokio::sync::RwLock;
 pub const HISTORY_ATTR: &str = "__history";
 
 /// Forecasts and graph history change slowly; fetching them rarely saves power.
+const TODO_REFRESH: Duration = Duration::from_secs(30);
+/// How long a ticked item stays listed
+const UNDO_WINDOW: Duration = Duration::from_secs(120);
 const CALENDAR_REFRESH: Duration = Duration::from_secs(900);
 const HISTORY_REFRESH: Duration = Duration::from_secs(1800);
 /// Pictures change at most daily (a rendered chart), so fetch them rarely.
@@ -60,6 +63,7 @@ pub struct HaClient {
     /// fetched in the background, after the refresh that started them.
     redraw: Arc<std::sync::Mutex<Option<tokio::sync::mpsc::Sender<()>>>>,
     extras: Arc<RwLock<Extras>>,
+    todo_lists: Arc<Vec<String>>,
     /// Calendars shown, and how many days ahead
     calendar_requests: Arc<Vec<(String, u32, bool)>>,
     /// Timezone the week of a week view starts in
@@ -94,6 +98,12 @@ struct Extras {
     forecasts: HashMap<String, Value>,
     /// Per calendar entity, its upcoming events
     calendars: HashMap<String, Value>,
+    /// Per todo entity, its items as `todo.get_items` returns them
+    todos: HashMap<String, Vec<Value>>,
+    /// Items ticked off on this device, which stay listed for a while so a
+    /// wrong tap can be undone
+    ticked: HashMap<(String, String), (Instant, Value)>,
+    last_todo_fetch: Option<Instant>,
     last_calendar_fetch: Option<Instant>,
     history: HashMap<String, Vec<f32>>,
     /// Thermostat graphs: `[[ms, room, target, 1 heating / 2 cooling / 0], ...]`
@@ -150,6 +160,7 @@ impl HaClient {
             extras_running: Arc::new(AtomicBool::new(false)),
             redraw: Arc::new(std::sync::Mutex::new(None)),
             extras: Arc::new(RwLock::new(Extras::default())),
+            todo_lists: Arc::new(Vec::new()),
             calendar_requests: Arc::new(Vec::new()),
             calendar_offset: chrono::FixedOffset::east_opt(0).unwrap(),
             last_update: Arc::new(RwLock::new(None)),
@@ -171,6 +182,7 @@ impl HaClient {
         let mut images = Vec::new();
         let mut climate = Vec::new();
         let mut all = Vec::new();
+        let mut todos = std::collections::BTreeSet::<String>::new();
         let mut calendars = std::collections::BTreeMap::<String, (u32, bool)>::new();
         for card in app.pages.iter().flat_map(|p| p.cards.iter()).map(|c| &c.kind) {
             match card {
@@ -231,6 +243,12 @@ impl HaClient {
                         all.push(item.entity_id.clone());
                     }
                 }
+                CardConfig::Todo { lists, .. } => {
+                    for list in lists.iter().filter(|l| !l.entity_id.is_empty()) {
+                        todos.insert(list.entity_id.clone());
+                        all.push(list.entity_id.clone());
+                    }
+                }
                 CardConfig::Heading { .. } => {}
             }
         }
@@ -249,6 +267,7 @@ impl HaClient {
         climate.dedup();
         client.climate_graphs = Arc::new(climate);
         client.entity_ids = Arc::new(all);
+        client.todo_lists = Arc::new(todos.into_iter().collect());
         client.calendar_requests = Arc::new(calendars.into_iter().map(|(id, (days, week))| (id, days, week)).collect());
         client.calendar_offset = crate::ui::widgets::header::timezone(&app.theme);
         client
@@ -290,6 +309,9 @@ impl HaClient {
     /// Forecast/history attributes are fetched separately; copy them onto a state.
     pub(crate) async fn decorate(&self, state: &mut EntityState) {
         let extras = self.extras.read().await;
+        if let Some(items) = extras.todos.get(&state.entity_id) {
+            state.attributes.insert(crate::ui::widgets::todo_card::ITEMS_ATTR.to_string(), Value::Array(items.clone()));
+        }
         if let Some(events) = extras.calendars.get(&state.entity_id) {
             state.attributes.insert(crate::ui::widgets::calendar_card::EVENTS_ATTR.to_string(), events.clone());
         }
@@ -450,6 +472,29 @@ impl HaClient {
                 }
             }
             self.extras.write().await.last_calendar_fetch = Some(Instant::now());
+        }
+        let need_todos = {
+            let ex = self.extras.read().await;
+            ex.last_todo_fetch.map(|t| t.elapsed() > TODO_REFRESH).unwrap_or(true)
+        };
+        if need_todos && !self.todo_lists.is_empty() {
+            fetched = true;
+            for entity in self.todo_lists.iter() {
+                match self.fetch_todo(entity).await {
+                    Ok(mut items) => {
+                        let mut ex = self.extras.write().await;
+                        ex.ticked.retain(|_, (at, _)| at.elapsed() < UNDO_WINDOW);
+                        for ((list, uid), (_, item)) in &ex.ticked {
+                            if list == entity && !items.iter().any(|i| i["uid"] == uid.as_str()) {
+                                items.push(item.clone());
+                            }
+                        }
+                        ex.todos.insert(entity.clone(), items);
+                    }
+                    Err(e) => tracing::warn!("Todo fetch for {} failed: {}", entity, e),
+                }
+            }
+            self.extras.write().await.last_todo_fetch = Some(Instant::now());
         }
         if need_climate && !self.climate_graphs.is_empty() {
             fetched = true;
@@ -853,6 +898,53 @@ impl HaClient {
         crate::ha::read_json(resp).await
     }
 
+    async fn fetch_todo(&self, entity_id: &str) -> Result<Vec<Value>, Box<dyn std::error::Error + Send + Sync>> {
+        let resp = self
+            .client
+            .post(self.url("/api/services/todo/get_items?return_response"))
+            .json(&serde_json::json!({ "entity_id": entity_id, "status": ["needs_action"] }))
+            .send()
+            .await?;
+        if !resp.status().is_success() {
+            return Err(format!("HTTP {}", resp.status()).into());
+        }
+        let body: Value = crate::ha::read_json(resp).await?;
+        let items = body["service_response"][entity_id]["items"].as_array();
+        Ok(items.ok_or("no items in the answer")?.clone())
+    }
+
+    /// Set an item's status in the cache; `failed` marks a change Home
+    /// Assistant did not take.
+    async fn set_todo(&self, data: &Value, failed: bool) {
+        let (Some(entity), Some(uid), Some(status)) = (data["entity_id"].as_str(), data["item"].as_str(), data["status"].as_str()) else {
+            return;
+        };
+        let status = match (failed, status) {
+            (false, s) => s,
+            (true, "completed") => "needs_action",
+            (true, _) => "completed",
+        };
+        let items = {
+            let mut ex = self.extras.write().await;
+            let Some(item) = ex.todos.get_mut(entity).and_then(|l| l.iter_mut().find(|i| i["uid"] == uid)) else {
+                return;
+            };
+            item["status"] = status.into();
+            item["failed"] = failed.into();
+            let item = item.clone();
+            let key = (entity.to_string(), uid.to_string());
+            if status == "completed" {
+                ex.ticked.insert(key, (Instant::now(), item));
+            } else {
+                ex.ticked.remove(&key);
+            }
+            ex.todos[entity].clone()
+        };
+        if let Some(state) = self.states.write().await.get_mut(entity) {
+            state.attributes.insert(crate::ui::widgets::todo_card::ITEMS_ATTR.to_string(), Value::Array(items));
+        }
+    }
+
     async fn fetch_forecast(&self, entity_id: &str) -> Result<Option<Value>, Box<dyn std::error::Error + Send + Sync>> {
         let resp = self
             .client
@@ -902,10 +994,21 @@ impl HaClient {
 
     /// Update the local cache right away so the screen reflects a tap before HA answers.
     pub async fn apply_optimistic(&self, domain: &str, service: &str, data: &Value) {
+        if domain == "todo" {
+            self.set_todo(data, false).await;
+        }
         self.apply_mock_service_call(domain, service, data).await;
     }
 
     pub async fn call_service(&self, domain: &str, service: &str, data: Value) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        let result = self.send_service(domain, service, data.clone()).await;
+        if result.is_err() && domain == "todo" {
+            self.set_todo(&data, true).await;
+        }
+        result
+    }
+
+    async fn send_service(&self, domain: &str, service: &str, data: Value) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         if self.is_demo() {
             self.apply_mock_service_call(domain, service, &data).await;
             return Ok(());

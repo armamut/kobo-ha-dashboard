@@ -625,6 +625,13 @@ pub enum CardConfig {
         #[serde(default, skip_serializing_if = "CalendarView::is_list")]
         view: CalendarView,
     },
+    /// Open items of one or more `todo.*` lists, ticked off by tapping
+    #[serde(rename = "todo")]
+    Todo {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        title: Option<String>,
+        lists: Vec<CalendarItemConfig>,
+    },
     /// Section title, as a Lovelace `heading` card
     #[serde(rename = "heading")]
     Heading {

@@ -124,3 +124,8 @@ calendar:
   all_day: "終日"
   none: "予定なし"
   more: "他{n}件"
+
+todo:
+  empty: "すべて完了"
+  more: "他{n}件"
+  failed: "未保存"

@@ -133,3 +133,8 @@ calendar:
   all_day: "All day"
   none: "No events"
   more: "+{n} more"
+
+todo:
+  empty: "All done"
+  more: "+{n} more"
+  failed: "Not saved"

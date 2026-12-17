@@ -124,3 +124,8 @@ calendar:
   all_day: "Tüm gün"
   none: "Etkinlik yok"
   more: "+{n} daha"
+
+todo:
+  empty: "Hepsi tamam"
+  more: "+{n} daha"
+  failed: "Kaydedilmedi"

@@ -180,6 +180,13 @@ pages:
           - entity_id: "calendar.work"
             title: "Work"
 
+      # Open items of one or more to-do lists; tap to tick off
+      - type: "todo"
+        title: "ToDo"
+        lists:
+          - entity_id: "todo.shopping_list"
+            title: "Shopping"
+
       - type: "media_player"
         entity_id: "media_player.living_room"
         title: "Speaker"

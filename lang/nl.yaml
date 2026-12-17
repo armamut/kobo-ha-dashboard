@@ -124,3 +124,8 @@ calendar:
   all_day: "Hele dag"
   none: "Geen afspraken"
   more: "+{n} meer"
+
+todo:
+  empty: "Alles klaar"
+  more: "+{n} meer"
+  failed: "Niet opgeslagen"

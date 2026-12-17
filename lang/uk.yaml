@@ -126,3 +126,8 @@ calendar:
   all_day: "Весь день"
   none: "Немає подій"
   more: "ще {n}"
+
+todo:
+  empty: "Все зроблено"
+  more: "ще {n}"
+  failed: "Не збережено"

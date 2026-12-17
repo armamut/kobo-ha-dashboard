@@ -784,6 +784,8 @@ const CARD_TYPES = {
     fields: [["title", "text", "design.title_optional"], ["sensors", "list", "design.sensors", { max: 8, domains: SENSOR_DOMAINS, item: "sensor" }], ["large_value", "bool", "design.large_value"]] },
   calendar: { icon: "calendar", defaults: { calendars: [], days: 14 },
     fields: [["title", "text", "design.title_optional"], ["calendars", "list", "design.calendars", { max: 6, domains: ["calendar"], item: "calendar" }], ["view", "select", "design.calendar_view", { options: ["list", "week"], label: "design.calendar_view_" }], ["days", "number", "design.calendar_days", { min: 1, max: 90 }]] },
+  todo: { icon: "star", defaults: { lists: [] },
+    fields: [["title", "text", "design.title_optional"], ["lists", "list", "design.todo_lists", { max: 6, domains: ["todo"], item: "calendar" }]] },
   media_player: { icon: "music", domains: ["media_player"], fields: [["entity_id"], ["title"]] },
   scenes_row: { icon: "play", defaults: { scenes: [] },
     fields: [["title", "text", "design.title_optional"], ["scenes", "list", "design.buttons", { max: 6, domains: ACTION_DOMAINS, item: "scene" }]] },
@@ -1388,7 +1390,7 @@ async function generate() {
 /// The add panel's groups, in order. A camera is a picture card with a
 /// camera entity.
 const PALETTE = [
-  ["ws.group_page", ["heading", "weather", "calendar"]],
+  ["ws.group_page", ["heading", "weather", "calendar", "todo"]],
   ["ws.group_controls", ["light", "switch", "climate", "cover", "vacuum", "media_player", "scene", "scenes_row"]],
   ["ws.group_values", ["sensor", "sensor_grid", "glance", "progress"]],
   ["ws.group_charts", ["statistics", "breakdown"]],
@@ -1930,6 +1932,7 @@ function cardSummary(c) {
   let sub = c.entity_id || "";
   if (c.type === "sensor_grid") sub = T("design.sensors_count", { n: (c.sensors || []).length });
   if (c.type === "calendar") sub = T("design.calendars_count", { n: (c.calendars || []).length });
+  if (c.type === "todo") sub = T("design.todo_count", { n: (c.lists || []).length });
   if (c.type === "scenes_row") sub = T("design.buttons_count", { n: (c.scenes || []).length });
   const tags = [el("span", { class: "tag" }, typeLabel(cardKind(c)))];
   if (entities.length && c.entity_id && !e) tags.push(el("span", { class: "tag err", title: T("design.not_found_title") }, T("design.not_found")));

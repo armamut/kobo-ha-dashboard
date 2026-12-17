@@ -124,3 +124,8 @@ calendar:
   all_day: "Todo el día"
   none: "Sin eventos"
   more: "+{n} más"
+
+todo:
+  empty: "Todo hecho"
+  more: "+{n} más"
+  failed: "No guardado"
