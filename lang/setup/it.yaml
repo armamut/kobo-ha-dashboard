@@ -222,6 +222,9 @@ layout:
   auto: "Disponi automaticamente"
   auto_title: "Ridisponi questa pagina a partire dalle sue schede"
 design:
+  calendar_view: "Vista"
+  calendar_view_list: "Elenco"
+  calendar_view_week: "Settimana (lun–dom)"
   calendars: "Calendari"
   calendar_days: "Giorni in anticipo"
   calendars_count: "{n} calendari"

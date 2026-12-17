@@ -222,6 +222,9 @@ layout:
   auto: "Colocar automáticamente"
   auto_title: "Volver a colocar esta página a partir de sus tarjetas"
 design:
+  calendar_view: "Vista"
+  calendar_view_list: "Lista"
+  calendar_view_week: "Semana (lun–dom)"
   calendars: "Calendarios"
   calendar_days: "Días por delante"
   calendars_count: "{n} calendarios"

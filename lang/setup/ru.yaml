@@ -224,6 +224,9 @@ layout:
   auto: "Расставить автоматически"
   auto_title: "Заново расставить карточки этой страницы"
 design:
+  calendar_view: "Вид"
+  calendar_view_list: "Список"
+  calendar_view_week: "Неделя (пн–вс)"
   calendars: "Календари"
   calendar_days: "Дней вперёд"
   calendars_count: "Календарей: {n}"

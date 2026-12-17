@@ -222,6 +222,9 @@ layout:
   auto: "Automatisch indelen"
   auto_title: "Deze pagina opnieuw indelen vanuit de kaarten"
 design:
+  calendar_view: "Weergave"
+  calendar_view_list: "Lijst"
+  calendar_view_week: "Week (ma–zo)"
   calendars: "Agenda’s"
   calendar_days: "Dagen vooruit"
   calendars_count: "{n} agenda’s"

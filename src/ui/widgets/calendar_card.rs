@@ -19,17 +19,17 @@ pub const EVENTS_ATTR: &str = "kobo_calendar_events";
 const ROW_H: f32 = 62.0;
 
 #[derive(Debug, PartialEq)]
-struct Event {
-    start: NaiveDateTime,
-    end: NaiveDateTime,
-    all_day: bool,
-    summary: String,
+pub(super) struct Event {
+    pub start: NaiveDateTime,
+    pub end: NaiveDateTime,
+    pub all_day: bool,
+    pub summary: String,
     /// Index of the calendar on the card
-    calendar: usize,
+    pub calendar: usize,
 }
 
 /// `{"dateTime": ...}` or `{"date": ...}` as local time
-fn parse_time(v: &Value, offset: FixedOffset) -> Option<(NaiveDateTime, bool)> {
+pub(super) fn parse_time(v: &Value, offset: FixedOffset) -> Option<(NaiveDateTime, bool)> {
     if let Some(s) = v.get("dateTime").and_then(Value::as_str) {
         let t = DateTime::parse_from_rfc3339(s).ok()?;
         return Some((t.with_timezone(&offset).naive_local(), false));

@@ -226,6 +226,9 @@ layout:
   auto: "Arrange automatically"
   auto_title: "Lay this page out again from its cards"
 design:
+  calendar_view: "View"
+  calendar_view_list: "List"
+  calendar_view_week: "Week (Mon–Sun)"
   calendars: "Calendars"
   calendar_days: "Days ahead"
   calendars_count: "{n} calendars"

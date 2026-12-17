@@ -222,6 +222,9 @@ layout:
   auto: "Automatisch anordnen"
   auto_title: "Diese Seite aus ihren Karten neu anordnen"
 design:
+  calendar_view: "Ansicht"
+  calendar_view_list: "Liste"
+  calendar_view_week: "Woche (Mo–So)"
   calendars: "Kalender"
   calendar_days: "Tage im Voraus"
   calendars_count: "{n} Kalender"

@@ -61,7 +61,9 @@ pub struct HaClient {
     redraw: Arc<std::sync::Mutex<Option<tokio::sync::mpsc::Sender<()>>>>,
     extras: Arc<RwLock<Extras>>,
     /// Calendars shown, and how many days ahead
-    calendar_requests: Arc<Vec<(String, u32)>>,
+    calendar_requests: Arc<Vec<(String, u32, bool)>>,
+    /// Timezone the week of a week view starts in
+    calendar_offset: chrono::FixedOffset,
     last_update: Arc<RwLock<Option<chrono::DateTime<chrono::Utc>>>>,
     /// Every entity the dashboard shows (the WebSocket subscription list)
     pub(crate) entity_ids: Arc<Vec<String>>,
@@ -149,6 +151,7 @@ impl HaClient {
             redraw: Arc::new(std::sync::Mutex::new(None)),
             extras: Arc::new(RwLock::new(Extras::default())),
             calendar_requests: Arc::new(Vec::new()),
+            calendar_offset: chrono::FixedOffset::east_opt(0).unwrap(),
             last_update: Arc::new(RwLock::new(None)),
             entity_ids: Arc::new(Vec::new()),
             ws_live: Arc::new(AtomicBool::new(false)),
@@ -168,7 +171,7 @@ impl HaClient {
         let mut images = Vec::new();
         let mut climate = Vec::new();
         let mut all = Vec::new();
-        let mut calendars = std::collections::BTreeMap::<String, u32>::new();
+        let mut calendars = std::collections::BTreeMap::<String, (u32, bool)>::new();
         for card in app.pages.iter().flat_map(|p| p.cards.iter()).map(|c| &c.kind) {
             match card {
                 CardConfig::Weather { entity_id, .. } => weather.push(entity_id.clone()),
@@ -219,11 +222,12 @@ impl HaClient {
                 CardConfig::SensorGrid { sensors, .. } => all.extend(sensors.iter().map(|s| s.entity_id.clone())),
                 CardConfig::Glance { entities, .. } | CardConfig::Breakdown { entities, .. } => all.extend(entities.iter().map(|s| s.entity_id.clone())),
                 CardConfig::ScenesRow { scenes, .. } => all.extend(scenes.iter().map(|s| s.entity_id.clone())),
-                CardConfig::Calendar { calendars: items, days, .. } => {
+                CardConfig::Calendar { calendars: items, days, view, .. } => {
                     for item in items.iter().filter(|i| !i.entity_id.is_empty()) {
                         // The same calendar on two cards: fetch the longer range
                         let range = calendars.entry(item.entity_id.clone()).or_default();
-                        *range = (*range).max((*days).clamp(1, 90));
+                        range.0 = range.0.max((*days).clamp(1, 90));
+                        range.1 |= !view.is_list();
                         all.push(item.entity_id.clone());
                     }
                 }
@@ -245,7 +249,8 @@ impl HaClient {
         climate.dedup();
         client.climate_graphs = Arc::new(climate);
         client.entity_ids = Arc::new(all);
-        client.calendar_requests = Arc::new(calendars.into_iter().collect());
+        client.calendar_requests = Arc::new(calendars.into_iter().map(|(id, (days, week))| (id, days, week)).collect());
+        client.calendar_offset = crate::ui::widgets::header::timezone(&app.theme);
         client
     }
 
@@ -435,8 +440,8 @@ impl HaClient {
         };
         if need_calendars && !self.calendar_requests.is_empty() {
             fetched = true;
-            for (entity, days) in self.calendar_requests.iter() {
-                match self.fetch_calendar(entity, *days).await {
+            for (entity, days, week) in self.calendar_requests.iter() {
+                match self.fetch_calendar(entity, *days, *week).await {
                     // A failed calendar keeps the events it had
                     Ok(events) => {
                         self.extras.write().await.calendars.insert(entity.clone(), events);
@@ -823,13 +828,23 @@ impl HaClient {
         Ok(out)
     }
 
-    async fn fetch_calendar(&self, entity_id: &str, days: u32) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
+    async fn fetch_calendar(&self, entity_id: &str, days: u32, week: bool) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
         let now = chrono::Utc::now();
+        let (mut start, mut end) = (now, now + chrono::Duration::days(days as i64));
+        if week {
+            // From Monday 00:00, so the days already past are shown too
+            use chrono::Datelike;
+            let local = now.with_timezone(&self.calendar_offset);
+            let midnight = local.date_naive().and_time(chrono::NaiveTime::MIN);
+            let monday = midnight - chrono::Duration::days(local.weekday().num_days_from_monday() as i64);
+            start = (monday - chrono::Duration::seconds(self.calendar_offset.local_minus_utc() as i64)).and_utc();
+            end = end.max(start + chrono::Duration::days(7));
+        }
         let stamp = |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
         let resp = self
             .client
             .get(self.url(&format!("/api/calendars/{}", entity_id)))
-            .query(&[("start", stamp(now)), ("end", stamp(now + chrono::Duration::days(days as i64)))])
+            .query(&[("start", stamp(start)), ("end", stamp(end))])
             .send()
             .await?;
         if !resp.status().is_success() {

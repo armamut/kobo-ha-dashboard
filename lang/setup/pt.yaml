@@ -222,6 +222,9 @@ layout:
   auto: "Organizar automaticamente"
   auto_title: "Organizar esta página de novo a partir dos cartões"
 design:
+  calendar_view: "Vista"
+  calendar_view_list: "Lista"
+  calendar_view_week: "Semana (seg–dom)"
   calendars: "Calendários"
   calendar_days: "Dias à frente"
   calendars_count: "{n} calendários"

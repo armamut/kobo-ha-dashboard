@@ -171,6 +171,8 @@ pages:
       # Upcoming events of one or more calendars
       - type: "calendar"
         title: "Termine"
+        # "list" (default) or "week": Monday to Sunday as a timetable
+        view: "list"
         days: 14
         calendars:
           - entity_id: "calendar.family"

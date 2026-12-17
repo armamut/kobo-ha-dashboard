@@ -224,6 +224,9 @@ layout:
   auto: "Розставити автоматично"
   auto_title: "Заново розкласти цю сторінку з її карток"
 design:
+  calendar_view: "Вигляд"
+  calendar_view_list: "Список"
+  calendar_view_week: "Тиждень (пн–нд)"
   calendars: "Календарі"
   calendar_days: "Днів наперед"
   calendars_count: "Календарів: {n}"

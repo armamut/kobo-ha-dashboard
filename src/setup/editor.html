@@ -783,7 +783,7 @@ const CARD_TYPES = {
   sensor_grid: { icon: "layers", defaults: { sensors: [] },
     fields: [["title", "text", "design.title_optional"], ["sensors", "list", "design.sensors", { max: 8, domains: SENSOR_DOMAINS, item: "sensor" }], ["large_value", "bool", "design.large_value"]] },
   calendar: { icon: "calendar", defaults: { calendars: [], days: 14 },
-    fields: [["title", "text", "design.title_optional"], ["calendars", "list", "design.calendars", { max: 6, domains: ["calendar"], item: "calendar" }], ["days", "number", "design.calendar_days", { min: 1, max: 90 }]] },
+    fields: [["title", "text", "design.title_optional"], ["calendars", "list", "design.calendars", { max: 6, domains: ["calendar"], item: "calendar" }], ["view", "select", "design.calendar_view", { options: ["list", "week"], label: "design.calendar_view_" }], ["days", "number", "design.calendar_days", { min: 1, max: 90 }]] },
   media_player: { icon: "music", domains: ["media_player"], fields: [["entity_id"], ["title"]] },
   scenes_row: { icon: "play", defaults: { scenes: [] },
     fields: [["title", "text", "design.title_optional"], ["scenes", "list", "design.buttons", { max: 6, domains: ACTION_DOMAINS, item: "scene" }]] },

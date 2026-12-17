@@ -1,5 +1,6 @@
 pub mod breakdown_card;
 pub mod calendar_card;
+pub mod calendar_week;
 pub mod climate_card;
 pub mod cover_card;
 pub mod glance_card;

@@ -222,6 +222,9 @@ layout:
   auto: "Disposer automatiquement"
   auto_title: "Redisposer cette page à partir de ses cartes"
 design:
+  calendar_view: "Affichage"
+  calendar_view_list: "Liste"
+  calendar_view_week: "Semaine (lun–dim)"
   calendars: "Calendriers"
   calendar_days: "Jours à venir"
   calendars_count: "{n} calendriers"

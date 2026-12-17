@@ -621,6 +621,9 @@ pub enum CardConfig {
         /// How many days ahead to look
         #[serde(default = "default_calendar_days")]
         days: u32,
+        /// An agenda list, or the current week as a timetable
+        #[serde(default, skip_serializing_if = "CalendarView::is_list")]
+        view: CalendarView,
     },
     /// Section title, as a Lovelace `heading` card
     #[serde(rename = "heading")]
@@ -762,6 +765,20 @@ pub enum ImageFit {
 impl ImageFit {
     pub fn is_contain(&self) -> bool {
         *self == ImageFit::Contain
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CalendarView {
+    #[default]
+    List,
+    Week,
+}
+
+impl CalendarView {
+    pub fn is_list(&self) -> bool {
+        *self == Self::List
     }
 }
 
