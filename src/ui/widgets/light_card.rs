@@ -67,6 +67,21 @@ pub fn render_light_card(
     });
 }
 
+/// Size of the badge when a toggle card stacks it above the title, and whether
+/// the card is tall enough to show the status below the title too; `None`
+/// keeps the badge beside the text. Narrow cards stack a 60 px badge; tall
+/// ones (200 px and up, without a brightness bar) a badge that grows with the
+/// card, up to 120 px.
+fn stacked_badge(w: f32, h: f32, with_level: bool) -> Option<(f32, bool)> {
+    if with_level {
+        return None;
+    }
+    if w >= 180.0 && h >= 200.0 {
+        return Some(((w.min(h - 90.0) * 0.5).clamp(60.0, 120.0), true));
+    }
+    (w < 180.0 && h >= 130.0).then_some((60.0, false))
+}
+
 /// Shared body for light and switch cards.
 pub(crate) fn render_toggle_card(
     canvas: &mut Canvas,
@@ -86,22 +101,41 @@ pub(crate) fn render_toggle_card(
     // out as the card gets smaller (the tint still says on or off).
     let level_pct = level_pct.filter(|_| rect.h >= 150.0);
 
-    // Narrow and tall: the badge above the title
-    if rect.w < 180.0 && rect.h >= 130.0 && level_pct.is_none() {
-        let badge = 60.0;
-        let block = badge + 12.0 + 26.0;
+    // Narrow and tall, or just tall: the badge above the title. A tall card
+    // gets a larger badge and the status below the title, so a row of them
+    // reads at a glance (a checklist of chores, say).
+    if let Some((badge, tall)) = stacked_badge(rect.w, rect.h, level_pct.is_some()) {
+        // A tall card uses the title size when the title fits, like the row layout
+        let title_size = if tall && canvas.measure_text(title, type_scale::TITLE, true).0 <= rect.w - 24.0 {
+            type_scale::TITLE
+        } else {
+            type_scale::LABEL
+        };
+        let block = badge + 12.0 + if tall { title_size + 8.0 + type_scale::LABEL } else { 26.0 };
         let by = rect.y + (rect.h - block) / 2.0;
         draw_icon_badge(canvas, theme, rect.x + (rect.w - badge) / 2.0, by, badge, icon, badge_tone, is_on);
         canvas.draw_text_fit(
             title,
             rect.x + rect.w / 2.0,
             by + badge + 12.0,
-            type_scale::LABEL,
+            title_size,
             true,
             theme.text,
             TextAlign::Center,
             rect.w - 24.0,
         );
+        if tall {
+            canvas.draw_text_fit(
+                subtitle,
+                rect.x + rect.w / 2.0,
+                by + badge + 12.0 + title_size + 8.0,
+                type_scale::LABEL,
+                false,
+                if is_on { theme.text } else { theme.text_muted },
+                TextAlign::Center,
+                rect.w - 24.0,
+            );
+        }
         return;
     }
 
@@ -179,5 +213,24 @@ pub(crate) fn render_toggle_card(
             theme.text,
             TextAlign::Right,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stacked_badge;
+
+    #[test]
+    fn only_narrow_or_tall_cards_stack_the_badge() {
+        // The natural size of a switch or light (150 px high) keeps the row layout
+        assert_eq!(stacked_badge(336.0, 150.0, false), None);
+        assert_eq!(stacked_badge(336.0, 199.0, false), None);
+        // Narrow and tall: as before, a 60 px badge without the status
+        assert_eq!(stacked_badge(150.0, 140.0, false), Some((60.0, false)));
+        // Tall: a larger badge, with the status below the title
+        assert_eq!(stacked_badge(336.0, 250.0, false), Some((80.0, true)));
+        assert_eq!(stacked_badge(700.0, 600.0, false), Some((120.0, true)));
+        // A brightness bar keeps its own layout
+        assert_eq!(stacked_badge(336.0, 250.0, true), None);
     }
 }
