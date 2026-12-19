@@ -282,6 +282,35 @@ fn log_wifi_hang() {
     }
 }
 
+/// `/tmp` is a small RAM disk shared with Nickel and everything else on the
+/// Kobo. When something fills it, `wifi.sh` can't take its lock and Wi-Fi
+/// fails (#23): log what takes the room, once a session.
+pub fn log_tmp_usage() {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if LOGGED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    tracing::warn!("/tmp is full; what is in it:");
+    let mut command = Command::new("/bin/sh");
+    command.arg("-c").arg("df /tmp; du -a /tmp 2>/dev/null | sort -rn | head -20");
+    if let Ok(out) = run_with_timeout(command, Duration::from_secs(10), || {}) {
+        for line in out.lines {
+            tracing::warn!("  {}", line);
+        }
+    }
+}
+
+/// How full `/tmp` is, for the log at start.
+pub fn log_tmp_space() {
+    let mut command = Command::new("/bin/sh");
+    command.arg("-c").arg("df /tmp | tail -n 1");
+    if let Ok(out) = run_with_timeout(command, Duration::from_secs(5), || {}) {
+        if let Some(line) = out.lines.first() {
+            tracing::info!("/tmp: {}", line);
+        }
+    }
+}
+
 /// `wifi.sh` runs in progress, including ones in the background.
 static WIFI_RUNS: AtomicUsize = AtomicUsize::new(0);
 /// Their process groups, to stop them on exit.
@@ -342,8 +371,11 @@ pub fn wifi(script: &Path, on: bool) -> bool {
     };
     // "step:" lines say how far the script got; only of interest if it failed.
     let (steps, lines): (Vec<&String>, Vec<&String>) = out.lines.iter().partition(|l| l.starts_with("step: "));
-    for line in lines {
+    for line in &lines {
         tracing::info!("  wifi.sh: {}", line);
+    }
+    if out.lines.iter().any(|l| l.contains("No space left on device")) {
+        log_tmp_usage();
     }
     let ok = out.status.is_some_and(|s| s.success());
     if !ok {

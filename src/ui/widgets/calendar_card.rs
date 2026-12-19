@@ -45,7 +45,10 @@ fn upcoming(items: &[CalendarItemConfig], states: &HashMap<String, EntityState>,
     let limit = now + Duration::days(days.clamp(1, 90) as i64);
     let mut out = Vec::new();
     for (calendar, item) in items.iter().enumerate() {
-        let list = states.get(&item.entity_id).and_then(|s| s.attributes.get(EVENTS_ATTR)).and_then(Value::as_array);
+        let list = states
+            .get(&item.entity_id)
+            .and_then(|s| s.attributes.get(EVENTS_ATTR))
+            .and_then(Value::as_array);
         for e in list.into_iter().flatten() {
             let start = e.get("start").and_then(|v| parse_time(v, offset));
             let end = e.get("end").and_then(|v| parse_time(v, offset));
@@ -54,7 +57,13 @@ fn upcoming(items: &[CalendarItemConfig], states: &HashMap<String, EntityState>,
                 continue;
             }
             let summary = e.get("summary").and_then(Value::as_str).unwrap_or("-").to_string();
-            out.push(Event { start, end, all_day, summary, calendar });
+            out.push(Event {
+                start,
+                end,
+                all_day,
+                summary,
+                calendar,
+            });
         }
     }
     // By the day shown (running events count as today), all-day ones first
@@ -85,7 +94,10 @@ pub fn render_calendar_card(
     targets: &mut Vec<InteractiveTarget>,
 ) {
     draw_card(canvas, theme, rect, None);
-    targets.push(InteractiveTarget { rect, action: UiAction::Refresh });
+    targets.push(InteractiveTarget {
+        rect,
+        action: UiAction::Refresh,
+    });
 
     let now = chrono::Utc::now().with_timezone(&theme.utc_offset);
     let today = now.date_naive();
@@ -111,7 +123,16 @@ pub fn render_calendar_card(
     for e in events.iter().take(shown) {
         let day = e.start.date().max(today);
         if last_day != Some(day) {
-            canvas.draw_text_fit(&day_label(day, today), x, y + 4.0, type_scale::LABEL, true, theme.text, TextAlign::Left, date_w - 8.0);
+            canvas.draw_text_fit(
+                &day_label(day, today),
+                x,
+                y + 4.0,
+                type_scale::LABEL,
+                true,
+                theme.text,
+                TextAlign::Left,
+                date_w - 8.0,
+            );
             last_day = Some(day);
         }
         let bx = x + date_w;
@@ -144,7 +165,16 @@ pub fn render_calendar_card(
     }
     if events.len() > shown && room > 1 {
         let more = i18n::t("calendar.more").replace("{n}", &(events.len() - shown).to_string());
-        canvas.draw_text_fit(&more, x + date_w + 22.0, y + 4.0, type_scale::LABEL, false, theme.text_muted, TextAlign::Left, w - date_w);
+        canvas.draw_text_fit(
+            &more,
+            x + date_w + 22.0,
+            y + 4.0,
+            type_scale::LABEL,
+            false,
+            theme.text_muted,
+            TextAlign::Left,
+            w - date_w,
+        );
     }
 }
 
@@ -164,18 +194,33 @@ mod tests {
         };
         let timed = |s: &str, a: &str, b: &str| json!({"summary": s, "start": {"dateTime": a}, "end": {"dateTime": b}});
         let states = HashMap::from([
-            ("calendar.a".to_string(), state("calendar.a", json!([
-                timed("past", "2026-12-16T07:00:00+01:00", "2026-12-16T08:00:00+01:00"),
-                timed("late", "2026-12-17T15:00:00+00:00", "2026-12-17T16:00:00+00:00"),
-            ]))),
-            ("calendar.b".to_string(), state("calendar.b", json!([
-                {"summary": "holiday", "start": {"date": "2026-12-17"}, "end": {"date": "2026-12-18"}},
-                timed("soon", "2026-12-16T12:00:00+01:00", "2026-12-16T13:00:00+01:00"),
-            ]))),
+            (
+                "calendar.a".to_string(),
+                state(
+                    "calendar.a",
+                    json!([
+                        timed("past", "2026-12-16T07:00:00+01:00", "2026-12-16T08:00:00+01:00"),
+                        timed("late", "2026-12-17T15:00:00+00:00", "2026-12-17T16:00:00+00:00"),
+                    ]),
+                ),
+            ),
+            (
+                "calendar.b".to_string(),
+                state(
+                    "calendar.b",
+                    json!([
+                        {"summary": "holiday", "start": {"date": "2026-12-17"}, "end": {"date": "2026-12-18"}},
+                        timed("soon", "2026-12-16T12:00:00+01:00", "2026-12-16T13:00:00+01:00"),
+                    ]),
+                ),
+            ),
         ]);
         let items: Vec<CalendarItemConfig> = ["calendar.a", "calendar.b"]
             .iter()
-            .map(|id| CalendarItemConfig { entity_id: id.to_string(), title: String::new() })
+            .map(|id| CalendarItemConfig {
+                entity_id: id.to_string(),
+                title: String::new(),
+            })
             .collect();
         let now = DateTime::parse_from_rfc3339("2026-12-16T10:00:00+01:00").unwrap();
         let events = upcoming(&items, &states, now, 14);

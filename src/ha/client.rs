@@ -6,17 +6,28 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 use tokio::sync::RwLock;
 
 /// Attribute key under which recent numeric history is stored for sparklines
 pub const HISTORY_ATTR: &str = "__history";
 
-/// Forecasts and graph history change slowly; fetching them rarely saves power.
+/// When something was last fetched. Wall-clock time, not `Instant`: the
+/// monotonic clock stands still while the Kobo is suspended, so in sleep mode
+/// an `Instant` would keep data "fresh" for many hours of real time.
+type Fetched = Option<SystemTime>;
+
+/// Not fetched yet, or longer ago than `max` (or the clock went back).
+fn stale(t: Fetched, max: Duration) -> bool {
+    t.and_then(|t| t.elapsed().ok()).is_none_or(|e| e > max)
+}
+
+/// To-do lists can change from a phone at any time: fetched with each update.
 const TODO_REFRESH: Duration = Duration::from_secs(30);
 /// How long a ticked item stays listed
 const UNDO_WINDOW: Duration = Duration::from_secs(120);
 const CALENDAR_REFRESH: Duration = Duration::from_secs(900);
+/// Forecasts and graph history change slowly; fetching them rarely saves power.
 const HISTORY_REFRESH: Duration = Duration::from_secs(1800);
 /// Pictures change at most daily (a rendered chart), so fetch them rarely.
 const IMAGE_REFRESH: Duration = Duration::from_secs(6 * 3600);
@@ -49,7 +60,7 @@ pub struct HaClient {
     /// Their pictures, as fetched from `/api/image_proxy`
     images: Arc<RwLock<HashMap<String, Arc<Vec<u8>>>>>,
     /// When the pictures were last fetched
-    last_image_fetch: Arc<std::sync::Mutex<Option<Instant>>>,
+    last_image_fetch: Arc<std::sync::Mutex<Fetched>>,
     /// State of each `image` entity when its picture was fetched: the state
     /// is the time the picture changed, so a new one is fetched right away.
     image_versions: Arc<std::sync::Mutex<HashMap<String, String>>>,
@@ -103,17 +114,17 @@ struct Extras {
     /// Items ticked off on this device, which stay listed for a while so a
     /// wrong tap can be undone
     ticked: HashMap<(String, String), (Instant, Value)>,
-    last_todo_fetch: Option<Instant>,
-    last_calendar_fetch: Option<Instant>,
+    last_todo_fetch: Fetched,
+    last_calendar_fetch: Fetched,
     history: HashMap<String, Vec<f32>>,
     /// Thermostat graphs: `[[ms, room, target, 1 heating / 2 cooling / 0], ...]`
     climate: HashMap<String, Value>,
-    last_climate_fetch: Option<Instant>,
+    last_climate_fetch: Fetched,
     /// Per entity, a map of chart key -> `[[start_ms, value], ...]`
     stats: HashMap<String, Value>,
-    last_history_fetch: Option<Instant>,
-    last_forecast_fetch: Option<Instant>,
-    last_stats_fetch: Option<Instant>,
+    last_history_fetch: Fetched,
+    last_forecast_fetch: Fetched,
+    last_stats_fetch: Fetched,
 }
 
 impl HaClient {
@@ -234,7 +245,9 @@ impl HaClient {
                 CardConfig::SensorGrid { sensors, .. } => all.extend(sensors.iter().map(|s| s.entity_id.clone())),
                 CardConfig::Glance { entities, .. } | CardConfig::Breakdown { entities, .. } => all.extend(entities.iter().map(|s| s.entity_id.clone())),
                 CardConfig::ScenesRow { scenes, .. } => all.extend(scenes.iter().map(|s| s.entity_id.clone())),
-                CardConfig::Calendar { calendars: items, days, view, .. } => {
+                CardConfig::Calendar {
+                    calendars: items, days, view, ..
+                } => {
                     for item in items.iter().filter(|i| !i.entity_id.is_empty()) {
                         // The same calendar on two cards: fetch the longer range
                         let range = calendars.entry(item.entity_id.clone()).or_default();
@@ -275,16 +288,6 @@ impl HaClient {
 
     /// Reconnect the live updates now (after Wi-Fi came back).
     pub fn reconnect_now(&self) {
-        // The timers behind these stand still while the Kobo is suspended, so
-        // after waking everything counts as out of date.
-        if let Ok(mut ex) = self.extras.try_write() {
-            ex.last_calendar_fetch = None;
-            ex.last_todo_fetch = None;
-            ex.last_forecast_fetch = None;
-            ex.last_history_fetch = None;
-            ex.last_stats_fetch = None;
-            ex.last_climate_fetch = None;
-        }
         self.ws_nudge.notify_one();
     }
 
@@ -320,10 +323,14 @@ impl HaClient {
     pub(crate) async fn decorate(&self, state: &mut EntityState) {
         let extras = self.extras.read().await;
         if let Some(items) = extras.todos.get(&state.entity_id) {
-            state.attributes.insert(crate::ui::widgets::todo_card::ITEMS_ATTR.to_string(), Value::Array(items.clone()));
+            state
+                .attributes
+                .insert(crate::ui::widgets::todo_card::ITEMS_ATTR.to_string(), Value::Array(items.clone()));
         }
         if let Some(events) = extras.calendars.get(&state.entity_id) {
-            state.attributes.insert(crate::ui::widgets::calendar_card::EVENTS_ATTR.to_string(), events.clone());
+            state
+                .attributes
+                .insert(crate::ui::widgets::calendar_card::EVENTS_ATTR.to_string(), events.clone());
         }
         if let Some(fc) = extras.forecasts.get(&state.entity_id) {
             state.attributes.insert("forecast".to_string(), fc.clone());
@@ -457,18 +464,17 @@ impl HaClient {
     async fn refresh_extras_inner(&self) -> bool {
         let (need_forecast, need_history, need_stats, need_climate) = {
             let ex = self.extras.read().await;
-            let stale = |t: Option<Instant>| t.map(|t| t.elapsed() > HISTORY_REFRESH).unwrap_or(true);
             (
-                stale(ex.last_forecast_fetch),
-                stale(ex.last_history_fetch),
-                stale(ex.last_stats_fetch),
-                stale(ex.last_climate_fetch),
+                stale(ex.last_forecast_fetch, HISTORY_REFRESH),
+                stale(ex.last_history_fetch, HISTORY_REFRESH),
+                stale(ex.last_stats_fetch, HISTORY_REFRESH),
+                stale(ex.last_climate_fetch, HISTORY_REFRESH),
             )
         };
         let mut fetched = false;
         let need_calendars = {
             let ex = self.extras.read().await;
-            ex.last_calendar_fetch.map(|t| t.elapsed() > CALENDAR_REFRESH).unwrap_or(true)
+            stale(ex.last_calendar_fetch, CALENDAR_REFRESH)
         };
         if need_calendars && !self.calendar_requests.is_empty() {
             fetched = true;
@@ -481,11 +487,11 @@ impl HaClient {
                     Err(e) => tracing::warn!("Calendar fetch for {} failed: {}", entity, e),
                 }
             }
-            self.extras.write().await.last_calendar_fetch = Some(Instant::now());
+            self.extras.write().await.last_calendar_fetch = Some(SystemTime::now());
         }
         let need_todos = {
             let ex = self.extras.read().await;
-            ex.last_todo_fetch.map(|t| t.elapsed() > TODO_REFRESH).unwrap_or(true)
+            stale(ex.last_todo_fetch, TODO_REFRESH)
         };
         if need_todos && !self.todo_lists.is_empty() {
             fetched = true;
@@ -504,7 +510,7 @@ impl HaClient {
                     Err(e) => tracing::warn!("Todo fetch for {} failed: {}", entity, e),
                 }
             }
-            self.extras.write().await.last_todo_fetch = Some(Instant::now());
+            self.extras.write().await.last_todo_fetch = Some(SystemTime::now());
         }
         if need_climate && !self.climate_graphs.is_empty() {
             fetched = true;
@@ -512,7 +518,7 @@ impl HaClient {
                 Ok(c) => {
                     let mut ex = self.extras.write().await;
                     ex.climate = c;
-                    ex.last_climate_fetch = Some(Instant::now());
+                    ex.last_climate_fetch = Some(SystemTime::now());
                 }
                 Err(e) => tracing::warn!("Thermostat history fetch failed: {}", e),
             }
@@ -532,7 +538,7 @@ impl HaClient {
             }
             let mut ex = self.extras.write().await;
             ex.forecasts = forecasts;
-            ex.last_forecast_fetch = Some(Instant::now());
+            ex.last_forecast_fetch = Some(SystemTime::now());
         }
 
         if need_history && !self.history_entities.is_empty() {
@@ -541,7 +547,7 @@ impl HaClient {
                 Ok(history) => {
                     let mut ex = self.extras.write().await;
                     ex.history = history;
-                    ex.last_history_fetch = Some(Instant::now());
+                    ex.last_history_fetch = Some(SystemTime::now());
                 }
                 Err(e) => tracing::warn!("History fetch failed: {}", e),
             }
@@ -553,7 +559,7 @@ impl HaClient {
                 Ok(stats) => {
                     let mut ex = self.extras.write().await;
                     ex.stats = stats;
-                    ex.last_stats_fetch = Some(Instant::now());
+                    ex.last_stats_fetch = Some(SystemTime::now());
                 }
                 Err(e) => tracing::warn!("Statistics fetch failed: {}", e),
             }
@@ -573,7 +579,7 @@ impl HaClient {
                 } else {
                     IMAGE_REFRESH
                 };
-                t.map(|t| t.elapsed() > wait).unwrap_or(true)
+                stale(*t, wait)
             })
             .unwrap_or(false);
         let changed = {
@@ -625,7 +631,7 @@ impl HaClient {
         if let Ok(mut t) = self.last_image_fetch.lock() {
             // Home Assistant was not reachable at all (no Wi-Fi yet): try again
             // with the next refresh instead of in a few minutes.
-            *t = if unreachable && empty { None } else { Some(Instant::now()) };
+            *t = if unreachable && empty { None } else { Some(SystemTime::now()) };
         }
         if !empty {
             let tx = self.redraw.lock().ok().and_then(|r| r.clone());
@@ -951,7 +957,9 @@ impl HaClient {
             ex.todos[entity].clone()
         };
         if let Some(state) = self.states.write().await.get_mut(entity) {
-            state.attributes.insert(crate::ui::widgets::todo_card::ITEMS_ATTR.to_string(), Value::Array(items));
+            state
+                .attributes
+                .insert(crate::ui::widgets::todo_card::ITEMS_ATTR.to_string(), Value::Array(items));
         }
     }
 

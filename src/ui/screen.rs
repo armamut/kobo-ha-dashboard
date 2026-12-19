@@ -1192,9 +1192,7 @@ impl ScreenRenderer {
                 title,
                 forecast_days,
             } => render_weather_card(canvas, theme, rect, entity_id, states.get(entity_id), title.as_deref(), *forecast_days, targets),
-            CardConfig::Todo { title, lists } => {
-                crate::ui::widgets::todo_card::render_todo(canvas, theme, rect, title.as_deref(), lists, states, targets)
-            }
+            CardConfig::Todo { title, lists } => crate::ui::widgets::todo_card::render_todo(canvas, theme, rect, title.as_deref(), lists, states, targets),
             CardConfig::Calendar { title, calendars, days, view } => {
                 if view.is_list() {
                     render_calendar_card(canvas, theme, rect, title.as_deref(), calendars, *days, states, targets)

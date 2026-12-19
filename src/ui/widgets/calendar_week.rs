@@ -22,13 +22,22 @@ const LINE: f32 = 20.0;
 fn events(items: &[CalendarItemConfig], states: &HashMap<String, EntityState>, offset: FixedOffset) -> Vec<Event> {
     let mut out = Vec::new();
     for (calendar, item) in items.iter().enumerate() {
-        let list = states.get(&item.entity_id).and_then(|s| s.attributes.get(EVENTS_ATTR)).and_then(Value::as_array);
+        let list = states
+            .get(&item.entity_id)
+            .and_then(|s| s.attributes.get(EVENTS_ATTR))
+            .and_then(Value::as_array);
         for e in list.into_iter().flatten() {
             let start = e.get("start").and_then(|v| parse_time(v, offset));
             let end = e.get("end").and_then(|v| parse_time(v, offset));
             let (Some((start, all_day)), Some((end, _))) = (start, end) else { continue };
             let summary = e.get("summary").and_then(Value::as_str).unwrap_or("-").to_string();
-            out.push(Event { start, end, all_day, summary, calendar });
+            out.push(Event {
+                start,
+                end,
+                all_day,
+                summary,
+                calendar,
+            });
         }
     }
     out.sort_by_key(|e| (e.start, e.calendar));
@@ -70,30 +79,27 @@ fn lanes(spans: &[(u32, u32)]) -> Vec<(usize, usize)> {
     out
 }
 
-/// Break `text` into at most `max` lines of width `w`; long words are split
+/// Break `text` into at most `max` lines of width `w`, between words only.
+/// A word too long for the column, or text left over after the last line,
+/// stays on its line for `draw_text_fit` to cut short with an ellipsis.
 fn wrap(canvas: &Canvas, text: &str, w: f32, max: usize) -> Vec<String> {
     let fits = |s: &str| canvas.measure_text(s, SMALL, true).0 <= w;
     let mut lines: Vec<String> = Vec::new();
     let mut line = String::new();
     for word in text.split_whitespace() {
         let joined = if line.is_empty() { word.to_string() } else { format!("{} {}", line, word) };
-        if fits(&joined) {
+        if line.is_empty() || fits(&joined) {
             line = joined;
-            continue;
-        }
-        if !line.is_empty() {
-            lines.push(std::mem::take(&mut line));
-        }
-        for c in word.chars() {
-            line.push(c);
-            if !fits(&line) && line.chars().count() > 1 {
-                line.pop();
-                lines.push(std::mem::replace(&mut line, c.to_string()));
-            }
+        } else {
+            lines.push(std::mem::replace(&mut line, word.to_string()));
         }
     }
     if !line.is_empty() {
         lines.push(line);
+    }
+    if max > 0 && lines.len() > max {
+        let rest = lines.split_off(max - 1).join(" ");
+        lines.push(rest);
     }
     lines.truncate(max);
     lines
@@ -109,7 +115,10 @@ pub fn render_week(
     targets: &mut Vec<InteractiveTarget>,
 ) {
     draw_card(canvas, theme, rect, None);
-    targets.push(InteractiveTarget { rect, action: UiAction::Refresh });
+    targets.push(InteractiveTarget {
+        rect,
+        action: UiAction::Refresh,
+    });
 
     let today = chrono::Utc::now().with_timezone(&theme.utc_offset).date_naive();
     let monday = today - Duration::days(today.weekday().num_days_from_monday() as i64);
@@ -122,7 +131,16 @@ pub fn render_week(
     let mut y = rect.y + INSET;
     let mut bottom = rect.y + rect.h - INSET;
     if let Some(title) = custom_title {
-        canvas.draw_text_fit(title, rect.x + INSET, y, type_scale::BODY, true, theme.text_muted, TextAlign::Left, rect.w - 2.0 * INSET);
+        canvas.draw_text_fit(
+            title,
+            rect.x + INSET,
+            y,
+            type_scale::BODY,
+            true,
+            theme.text_muted,
+            TextAlign::Left,
+            rect.w - 2.0 * INSET,
+        );
         y += 34.0;
     }
 
@@ -170,7 +188,11 @@ pub fn render_week(
             let ry = y + r as f32 * 26.0;
             let tone = tones[e.calendar % tones.len()];
             canvas.fill_rounded_rect(cx + 2.0, ry, col - 4.0, 24.0, 6.0, tone.solid);
-            let more = if r == 1 && list.len() > 2 { format!("+{}", list.len() - 1) } else { e.summary.clone() };
+            let more = if r == 1 && list.len() > 2 {
+                format!("+{}", list.len() - 1)
+            } else {
+                e.summary.clone()
+            };
             canvas.draw_text_fit(&more, cx + 6.0, ry + 2.0, SMALL, true, tone.on_solid, TextAlign::Left, col - 12.0);
         }
     }
@@ -221,7 +243,19 @@ pub fn render_week(
 
 #[cfg(test)]
 mod tests {
-    use super::lanes;
+    use super::{lanes, wrap, SMALL};
+    use crate::display::Canvas;
+
+    #[test]
+    fn titles_break_between_words_only() {
+        let canvas = Canvas::for_screen(400, 400);
+        let w = canvas.measure_text("Release", SMALL, true).0 + 2.0;
+        assert_eq!(wrap(&canvas, "Release planning", w, 3), ["Release", "planning"]);
+        // A word wider than the column keeps its line (cut short when drawn)
+        assert_eq!(wrap(&canvas, "Releaseplanning now", w, 3), ["Releaseplanning", "now"]);
+        // What doesn't fit in the lines there are stays on the last one
+        assert_eq!(wrap(&canvas, "Release planning for the team", w, 2), ["Release", "planning for the team"]);
+    }
 
     #[test]
     fn overlapping_events_share_the_column() {

@@ -1,7 +1,6 @@
 pub mod breakdown_card;
 pub mod calendar_card;
 pub mod calendar_week;
-pub mod todo_card;
 pub mod climate_card;
 pub mod cover_card;
 pub mod glance_card;
@@ -15,6 +14,7 @@ pub mod scene_card;
 pub mod sensor_card;
 pub mod statistics_card;
 pub mod switch_card;
+pub mod todo_card;
 pub mod vacuum_card;
 pub mod weather_card;
 

@@ -49,7 +49,9 @@ pub fn render_todo(
     let today = chrono::Utc::now().with_timezone(&theme.utc_offset).date_naive();
     let mut shown = 0;
     'lists: for list in lists {
-        let Some(entries) = items(&list.entity_id).filter(|l| !l.is_empty()) else { continue };
+        let Some(entries) = items(&list.entity_id).filter(|l| !l.is_empty()) else {
+            continue;
+        };
         if lists.len() > 1 {
             if y + HEAD_H + ROW_H > bottom {
                 break;
@@ -68,9 +70,7 @@ pub fn render_todo(
             }
             let done = item["status"] == "completed";
             let summary = item["summary"].as_str().unwrap_or("-");
-            let due = item["due"]
-                .as_str()
-                .and_then(|d| NaiveDate::parse_from_str(d.get(..10)?, "%Y-%m-%d").ok());
+            let due = item["due"].as_str().and_then(|d| NaiveDate::parse_from_str(d.get(..10)?, "%Y-%m-%d").ok());
 
             let by = y + 10.0;
             if done {
@@ -85,7 +85,11 @@ pub fn render_todo(
                 Some((i18n::t("todo.failed"), theme.heat.solid))
             } else {
                 due.map(|d| {
-                    let label = if d == today { i18n::t("date.today") } else { format!("{}.{}.", d.day(), d.month()) };
+                    let label = if d == today {
+                        i18n::t("date.today")
+                    } else {
+                        format!("{}.{}.", d.day(), d.month())
+                    };
                     (label, if d < today { theme.heat.solid } else { theme.text_muted })
                 })
             };
@@ -107,7 +111,12 @@ pub fn render_todo(
             if let Some(uid) = item["uid"].as_str() {
                 let status = if done { "needs_action" } else { "completed" };
                 targets.push(InteractiveTarget {
-                    rect: Rect { x: rect.x, y, w: rect.w, h: ROW_H },
+                    rect: Rect {
+                        x: rect.x,
+                        y,
+                        w: rect.w,
+                        h: ROW_H,
+                    },
                     action: UiAction::CallService(
                         "todo".into(),
                         "update_item".into(),

@@ -333,6 +333,8 @@ async fn run_device(config: AppConfig, ha_client: HaClient, once: bool) -> Resul
         (Some(_), false) => tracing::info!("Frontlight: auto-off after {:?} without taps", light_timeout),
     }
 
+    power::log_tmp_space();
+
     // Sleep mode: suspend after a while without taps, wake on a timer to
     // refresh, or on the power button to use the dashboard again.
     let wifi_script = std::env::current_exe()
