@@ -1140,6 +1140,8 @@ mod tests {
             "sensor",
             "sensor_grid",
             "media_player",
+            "calendar",
+            "todo",
             "scenes_row",
             "scene",
             "heading",

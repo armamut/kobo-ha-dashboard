@@ -222,6 +222,14 @@ layout:
   auto: "Organizar automaticamente"
   auto_title: "Organizar esta página de novo a partir dos cartões"
 design:
+  todo_lists: "Listas"
+  todo_count: "{n} listas"
+  calendar_view: "Vista"
+  calendar_view_list: "Lista"
+  calendar_view_week: "Semana (seg–dom)"
+  calendars: "Calendários"
+  calendar_days: "Dias à frente"
+  calendars_count: "{n} calendários"
   pages: "Páginas"
   add_page: "+ Adicionar página"
   new_page: "Nova página"
@@ -314,6 +322,8 @@ design:
   image_memory_hint: "Kobos mais antigos têm apenas 256–512 MB de memória. Mantenha esta imagem pequena, por exemplo 1920×1080 ou menos; uma captura de câmera grande pode esgotar a memória do painel. Imagens maiores que 4K não são exibidas."
 
 card_types:
+  todo: "Tarefas"
+  calendar: "Calendário"
   picture: "Imagem (ficheiro)"
   breakdown: "Repartição (anel)"
   progress: "Barra de progresso"

@@ -222,6 +222,14 @@ layout:
   auto: "自動で配置"
   auto_title: "このページのカードを配置し直す"
 design:
+  todo_lists: "リスト"
+  todo_count: "リスト{n}件"
+  calendar_view: "表示"
+  calendar_view_list: "リスト"
+  calendar_view_week: "週(月~日)"
+  calendars: "カレンダー"
+  calendar_days: "表示する日数"
+  calendars_count: "カレンダー{n}件"
   pages: "ページ"
   add_page: "+ ページを追加"
   new_page: "新しいページ"
@@ -314,6 +322,8 @@ design:
   image_memory_hint: "古いKoboのメモリは256〜512 MBしかありません。この画像は1920×1080以下など小さめにしてください。大きなカメラのスナップショットはメモリ不足の原因になります。4Kを超える画像は表示されません。"
 
 card_types:
+  todo: "ToDoリスト"
+  calendar: "カレンダー"
   picture: "画像（ファイル）"
   breakdown: "内訳（リング）"
   progress: "進捗バー"

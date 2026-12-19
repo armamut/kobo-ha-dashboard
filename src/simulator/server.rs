@@ -136,6 +136,7 @@ async fn handle_touch(State(state): State<SimulatorState>, Json(payload): Json<T
                 let _ = state.ha_client.call_service(&domain, &service, data).await;
             }
             UiAction::CallService(domain, service, data) => {
+                state.ha_client.apply_optimistic(&domain, &service, &data).await;
                 let _ = state.ha_client.call_service(&domain, &service, data).await;
             }
             UiAction::ShowUpdate => state.renderer.write().await.show_update = true,

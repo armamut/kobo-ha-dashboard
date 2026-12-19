@@ -118,3 +118,14 @@ update:
   how: "Para a instalar, ligue o Kobo a um computador e abra a ferramenta de configuração: mostra a nova versão e onde a transferir."
   skip: "Ignorar esta versão"
   close: "Fechar"
+
+calendar:
+  tomorrow: "Amanhã"
+  all_day: "Dia inteiro"
+  none: "Sem eventos"
+  more: "+{n} mais"
+
+todo:
+  empty: "Tudo feito"
+  more: "+{n} mais"
+  failed: "Não guardado"

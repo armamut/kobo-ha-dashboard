@@ -222,6 +222,14 @@ layout:
   auto: "Automatisch anordnen"
   auto_title: "Diese Seite aus ihren Karten neu anordnen"
 design:
+  todo_lists: "Listen"
+  todo_count: "{n} Listen"
+  calendar_view: "Ansicht"
+  calendar_view_list: "Liste"
+  calendar_view_week: "Woche (Mo–So)"
+  calendars: "Kalender"
+  calendar_days: "Tage im Voraus"
+  calendars_count: "{n} Kalender"
   pages: "Seiten"
   add_page: "+ Seite hinzufügen"
   new_page: "Neue Seite"
@@ -314,6 +322,8 @@ design:
   image_memory_hint: "Ältere Kobos haben nur 256–512 MB Arbeitsspeicher. Halten Sie dieses Bild klein, zum Beispiel 1920×1080 oder kleiner; ein großer Kamera-Schnappschuss kann den Speicher des Dashboards erschöpfen. Bilder über 4K werden nicht angezeigt."
 
 card_types:
+  todo: "ToDo-Liste"
+  calendar: "Kalender"
   picture: "Bild (Datei)"
   breakdown: "Aufteilung (Ring)"
   progress: "Fortschrittsbalken"

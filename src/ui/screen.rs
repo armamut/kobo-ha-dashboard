@@ -41,6 +41,8 @@ fn span_of(card: &CardConfig) -> Span {
         CardConfig::Weather { .. }
         | CardConfig::ScenesRow { .. }
         | CardConfig::SensorGrid { .. }
+        | CardConfig::Calendar { .. }
+        | CardConfig::Todo { .. }
         | CardConfig::MediaPlayer { .. }
         | CardConfig::Heading { .. }
         | CardConfig::Statistics { .. }
@@ -96,6 +98,9 @@ fn heights(card: &CardConfig, w: f32) -> (f32, f32) {
             (nat, nat - rows as f32 * 10.0)
         }
         CardConfig::MediaPlayer { .. } => (180.0, 140.0),
+        CardConfig::Calendar { view, .. } if !view.is_list() => (760.0, 420.0),
+        CardConfig::Calendar { .. } => (420.0, 220.0),
+        CardConfig::Todo { .. } => (480.0, 220.0),
         CardConfig::Scene { .. } => (112.0, 86.0),
         CardConfig::Heading { .. } => (heading_card::HEADING_H, heading_card::HEADING_H - 12.0),
         CardConfig::Statistics { .. } => (380.0, 300.0),
@@ -310,6 +315,9 @@ fn grid_min(card: &CardConfig, w: f32) -> (f32, f32) {
         CardConfig::Climate { .. } => (240.0, 136.0),
         CardConfig::Weather { .. } => (220.0, 130.0),
         CardConfig::MediaPlayer { .. } => (200.0, 100.0),
+        CardConfig::Calendar { view, .. } if !view.is_list() => (560.0, 360.0),
+        CardConfig::Calendar { .. } => (240.0, 140.0),
+        CardConfig::Todo { .. } => (240.0, 140.0),
         CardConfig::SensorGrid { title, sensors, .. } => (150.0, sensor_grid_min_height(w, sensors.len(), title.is_some())),
         CardConfig::ScenesRow { title, scenes } => {
             let t = if title.is_some() { SCENES_TITLE_H } else { 0.0 };
@@ -1184,6 +1192,16 @@ impl ScreenRenderer {
                 title,
                 forecast_days,
             } => render_weather_card(canvas, theme, rect, entity_id, states.get(entity_id), title.as_deref(), *forecast_days, targets),
+            CardConfig::Todo { title, lists } => {
+                crate::ui::widgets::todo_card::render_todo(canvas, theme, rect, title.as_deref(), lists, states, targets)
+            }
+            CardConfig::Calendar { title, calendars, days, view } => {
+                if view.is_list() {
+                    render_calendar_card(canvas, theme, rect, title.as_deref(), calendars, *days, states, targets)
+                } else {
+                    crate::ui::widgets::calendar_week::render_week(canvas, theme, rect, title.as_deref(), calendars, states, targets)
+                }
+            }
             CardConfig::ScenesRow { title, scenes } => render_scenes_row(canvas, theme, rect, title.as_deref(), scenes, targets),
             CardConfig::SensorGrid { title, sensors, large_value } => {
                 render_sensor_grid(canvas, theme, rect, title.as_deref(), sensors, *large_value, states, targets)

@@ -118,3 +118,14 @@ update:
   how: "Zum Installieren den Kobo an einen Computer anschließen und das Einrichtungswerkzeug öffnen: Dort steht die neue Version und wo man sie herunterlädt."
   skip: "Diese Version überspringen"
   close: "Schließen"
+
+calendar:
+  tomorrow: "Morgen"
+  all_day: "Ganztägig"
+  none: "Keine Termine"
+  more: "+{n} weitere"
+
+todo:
+  empty: "Alles erledigt"
+  more: "+{n} weitere"
+  failed: "Nicht gespeichert"
