@@ -622,12 +622,14 @@ fn icon_name(icon: Option<&Value>) -> Option<String> {
         "washing_machine" => "washer",
         "air_conditioner" => "snowflake",
         "house" | "home_assistant" => "home",
-        "bread_slice" | "bread_slice_outline" | "baguette" | "food_croissant" => "bread",
-        "cup" | "cup_outline" | "glass_mug_variant" | "baby_bottle_outline" => "milk",
-        "bag_personal" | "bag_personal_outline" | "school" | "school_outline" | "bag_checked" => "backpack",
+        // Only icons that clearly mean the same thing: mdi:school, mdi:cup or
+        // mdi:hanger mean other things too often to become a bag, milk or a coat.
+        "bread_slice" | "bread_slice_outline" | "baguette" => "bread",
+        "bag_personal" | "bag_personal_outline" => "backpack",
         "socks" => "sock",
         "shoe_sneaker" | "shoe_formal" | "shoe_heel" | "shoe_ballet" | "shoe_cleat" => "shoe",
-        "coat_rack" | "tshirt_crew" | "tshirt_crew_outline" | "hanger" => "coat",
+        "coat_rack" => "coat",
+        "food_apple" | "food_apple_outline" => "apple",
         other => other,
     };
     crate::setup::ICONS.contains(&alias).then(|| alias.to_string())
@@ -639,6 +641,25 @@ mod tests {
     use futures_util::{SinkExt, StreamExt};
     use serde_json::json;
     use tokio_tungstenite::tungstenite::Message;
+
+    #[test]
+    fn only_clear_mdi_icons_map_to_the_routine_icons() {
+        let icon = |name: &str| icon_name(Some(&Value::String(name.to_string())));
+        for (mdi, ours) in [
+            ("mdi:bread-slice", "bread"),
+            ("mdi:baguette", "bread"),
+            ("mdi:bag-personal-outline", "backpack"),
+            ("mdi:socks", "sock"),
+            ("mdi:shoe-sneaker", "shoe"),
+            ("mdi:coat-rack", "coat"),
+            ("mdi:food-apple", "apple"),
+        ] {
+            assert_eq!(icon(mdi).as_deref(), Some(ours), "{mdi}");
+        }
+        for broad in ["mdi:school", "mdi:cup", "mdi:tshirt-crew", "mdi:hanger", "mdi:food-croissant"] {
+            assert_eq!(icon(broad), None, "{broad}");
+        }
+    }
 
     /// A fake Home Assistant WebSocket endpoint: logs in, records the one
     /// request it receives and answers it with `result`.
