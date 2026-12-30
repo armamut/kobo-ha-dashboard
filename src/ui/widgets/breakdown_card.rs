@@ -135,7 +135,7 @@ pub fn render_breakdown_card(
             lx + 26.0,
             y + 3.0,
             size,
-            false,
+            theme.bold_labels,
             theme.text_muted,
             TextAlign::Left,
             lw - 26.0 - rw - 10.0,

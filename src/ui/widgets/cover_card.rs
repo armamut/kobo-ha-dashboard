@@ -69,7 +69,7 @@ pub fn render_cover_card(
             tx,
             rect.y + p + 30.0,
             type_scale::LABEL,
-            false,
+            theme.bold_labels,
             theme.text_muted,
             TextAlign::Left,
             tw,
@@ -113,7 +113,16 @@ pub fn render_cover_card(
                 let ty = if with_sub { cy - 28.0 } else { cy - 14.0 };
                 canvas.draw_text_fit(&title, tx, ty, type_scale::BODY, true, theme.text, TextAlign::Left, tw);
                 if with_sub {
-                    canvas.draw_text_fit(&subtitle, tx, ty + 32.0, type_scale::LABEL, false, theme.text_muted, TextAlign::Left, tw);
+                    canvas.draw_text_fit(
+                        &subtitle,
+                        tx,
+                        ty + 32.0,
+                        type_scale::LABEL,
+                        theme.bold_labels,
+                        theme.text_muted,
+                        TextAlign::Left,
+                        tw,
+                    );
                 }
             }
         }

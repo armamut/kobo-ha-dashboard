@@ -220,7 +220,7 @@ struct HeaderTexts<'a> {
 /// Smaller buttons and clock first, then the battery percentage, then the
 /// update time, then an even smaller clock. Returns whether it fits (if not,
 /// the date gets shortened).
-fn choose_fit(canvas: &Canvas, w: f32, n_buttons: f32, t: &HeaderTexts) -> (HeaderFit, bool) {
+fn choose_fit(canvas: &Canvas, w: f32, n_buttons: f32, t: &HeaderTexts, bold_labels: bool) -> (HeaderFit, bool) {
     for fit in HEADER_FITS {
         let leftmost = w - SIDE_PAD - n_buttons * fit.btn - (n_buttons - 1.0) * fit.gap;
         let right = leftmost - fit.pad;
@@ -230,9 +230,9 @@ fn choose_fit(canvas: &Canvas, w: f32, n_buttons: f32, t: &HeaderTexts) -> (Head
             row1 += 46.0 + if fit.show_pct { canvas.measure_text(label, 24.0, true).0 + 10.0 } else { 0.0 };
         }
         let text = if fit.full_text { t.status } else { t.status_short.unwrap_or(t.status) };
-        let row2 = canvas.measure_text(text, 22.0, false).0 + 21.0;
+        let row2 = canvas.measure_text(text, 22.0, bold_labels).0 + 21.0;
         let weekday_end = dx + canvas.measure_text(t.weekday, 28.0, true).0 + 16.0;
-        let date_end = dx + canvas.measure_text(t.date, 24.0, false).0 + 16.0;
+        let date_end = dx + canvas.measure_text(t.date, 24.0, bold_labels).0 + 16.0;
         if weekday_end <= right - row1 && date_end <= right - row2 {
             return (fit, true);
         }
@@ -306,7 +306,7 @@ pub fn render_header(
             full_text,
         },
         _,
-    ) = choose_fit(canvas, w, n_buttons, &texts);
+    ) = choose_fit(canvas, w, n_buttons, &texts, theme.bold_labels);
 
     // Clock (optional) + date
     if !time_str.is_empty() {
@@ -402,13 +402,13 @@ pub fn render_header(
     } else {
         status_short.as_ref().unwrap_or(&status_text)
     };
-    let tw = canvas.measure_text(text, 22.0, false).0;
+    let tw = canvas.measure_text(text, 22.0, theme.bold_labels).0;
     // Even the most compact variant may not fit a long date; shorten it then.
     let weekday = canvas.fit_text(&weekday, 28.0, true, sx - 16.0 - dx);
-    let date = canvas.fit_text(&date, 24.0, false, right - tw - 21.0 - 16.0 - dx);
+    let date = canvas.fit_text(&date, 24.0, theme.bold_labels, right - tw - 21.0 - 16.0 - dx);
     canvas.draw_text(&weekday, dx, top + 6.0, 28.0, true, theme.text, TextAlign::Left);
-    canvas.draw_text(&date, dx, top + 42.0, 24.0, false, theme.text_muted, TextAlign::Left);
-    canvas.draw_text(text, right, top + 46.0, 22.0, false, theme.text_muted, TextAlign::Right);
+    canvas.draw_text(&date, dx, top + 42.0, 24.0, theme.bold_labels, theme.text_muted, TextAlign::Left);
+    canvas.draw_text(text, right, top + 46.0, 22.0, theme.bold_labels, theme.text_muted, TextAlign::Right);
     canvas.fill_circle(right - tw - 14.0, top + 46.0 + 11.0, 7.0, dot);
 
     let mut y = top + row_h + 20.0;
@@ -497,7 +497,7 @@ mod tests {
                     status,
                     status_short,
                 };
-                let (fit, fits) = choose_fit(&canvas, width as f32, n_buttons, &texts);
+                let (fit, fits) = choose_fit(&canvas, width as f32, n_buttons, &texts, false);
                 out.push((format!("{} {} at {} px", code, label, width), fit, fits));
             }
         }

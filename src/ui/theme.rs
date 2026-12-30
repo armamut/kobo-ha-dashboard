@@ -32,6 +32,7 @@ pub struct Theme {
     /// Times and dates are shown in this timezone (the configured one).
     pub utc_offset: chrono::FixedOffset,
     pub time_12h: bool,
+    pub bold_labels: bool,
 
     pub accent: Tone,
     /// Lights on / warm
@@ -76,6 +77,7 @@ impl Theme {
                     is_dark: true,
                     utc_offset,
                     time_12h,
+                    bold_labels: config.bold_labels,
                     accent: tone(accent_solid),
                     warm: tone(Color::rgb(245, 166, 35)),
                     heat: tone(Color::rgb(239, 83, 80)),
@@ -107,6 +109,7 @@ impl Theme {
                     is_dark: false,
                     utc_offset,
                     time_12h,
+                    bold_labels: config.bold_labels,
                     accent: tone,
                     warm: tone,
                     heat: tone,
@@ -138,6 +141,7 @@ impl Theme {
                     is_dark: false,
                     utc_offset,
                     time_12h,
+                    bold_labels: config.bold_labels,
                     accent: tone(accent_solid),
                     warm: tone(Color::rgb(214, 125, 0)),
                     heat: tone(Color::rgb(196, 48, 43)),
@@ -172,6 +176,7 @@ impl Theme {
                     is_dark: false,
                     utc_offset,
                     time_12h,
+                    bold_labels: config.bold_labels,
                     accent: tone(accent_solid),
                     warm: tone(Color::rgb(240, 140, 0)),
                     heat: tone(Color::rgb(220, 38, 38)),

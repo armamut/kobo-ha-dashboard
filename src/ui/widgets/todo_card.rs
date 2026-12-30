@@ -40,7 +40,16 @@ pub fn render_todo(
     let items = |id: &str| states.get(id).and_then(|s| s.attributes.get(ITEMS_ATTR)).and_then(Value::as_array);
     let total: usize = lists.iter().filter_map(|l| items(&l.entity_id)).map(Vec::len).sum();
     if total == 0 {
-        canvas.draw_text_fit(&i18n::t("todo.empty"), x, y, type_scale::BODY, false, theme.text_muted, TextAlign::Left, w);
+        canvas.draw_text_fit(
+            &i18n::t("todo.empty"),
+            x,
+            y,
+            type_scale::BODY,
+            theme.bold_labels,
+            theme.text_muted,
+            TextAlign::Left,
+            w,
+        );
         return;
     }
 
@@ -95,15 +104,15 @@ pub fn render_todo(
             };
             let note_w = if note.is_some() { 190.0_f32.min(w * 0.4) } else { 0.0 };
             if let Some((text, color)) = &note {
-                canvas.draw_text_fit(text, x + w, by + 4.0, 20.0, false, *color, TextAlign::Right, note_w);
+                canvas.draw_text_fit(text, x + w, by + 4.0, 20.0, theme.bold_labels, *color, TextAlign::Right, note_w);
             }
 
             let tx = x + 48.0;
             let tw = w - 48.0 - note_w - 8.0;
             let color = if done { theme.text_muted } else { theme.text };
-            canvas.draw_text_fit(summary, tx, by + 2.0, type_scale::BODY, !done, color, TextAlign::Left, tw);
+            canvas.draw_text_fit(summary, tx, by + 2.0, type_scale::BODY, theme.bold_labels || !done, color, TextAlign::Left, tw);
             if done {
-                let sw = canvas.measure_text(summary, type_scale::BODY, false).0.min(tw);
+                let sw = canvas.measure_text(summary, type_scale::BODY, theme.bold_labels || !done).0.min(tw);
                 canvas.fill_rounded_rect(tx, by + 17.0, sw, 2.0, 0.0, color);
             }
 
@@ -130,6 +139,15 @@ pub fn render_todo(
     }
     if total > shown {
         let more = i18n::t("todo.more").replace("{n}", &(total - shown).to_string());
-        canvas.draw_text_fit(&more, x + 48.0, y + 2.0, type_scale::LABEL, false, theme.text_muted, TextAlign::Left, w - 48.0);
+        canvas.draw_text_fit(
+            &more,
+            x + 48.0,
+            y + 2.0,
+            type_scale::LABEL,
+            theme.bold_labels,
+            theme.text_muted,
+            TextAlign::Left,
+            w - 48.0,
+        );
     }
 }

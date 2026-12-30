@@ -1043,8 +1043,8 @@ impl ScreenRenderer {
             tw,
         );
         y += 44.0;
-        for line in wrap_text(canvas, &i18n::t("update.how"), type_scale::BODY, false, tw) {
-            canvas.draw_text(&line, x, y, type_scale::BODY, false, self.theme.text_muted, TextAlign::Left);
+        for line in wrap_text(canvas, &i18n::t("update.how"), type_scale::BODY, self.theme.bold_labels, tw) {
+            canvas.draw_text(&line, x, y, type_scale::BODY, self.theme.bold_labels, self.theme.text_muted, TextAlign::Left);
             y += 34.0;
         }
         y += 12.0;
@@ -1059,12 +1059,12 @@ impl ScreenRenderer {
                 y += 12.0;
                 continue;
             }
-            for line in wrap_text(canvas, para, size, false, tw) {
+            for line in wrap_text(canvas, para, size, self.theme.bold_labels, tw) {
                 if y + 30.0 > bottom {
                     canvas.draw_text("…", x, y, size, true, self.theme.text_muted, TextAlign::Left);
                     break 'notes;
                 }
-                canvas.draw_text(&line, x, y, size, false, self.theme.text, TextAlign::Left);
+                canvas.draw_text(&line, x, y, size, self.theme.bold_labels, self.theme.text, TextAlign::Left);
                 y += 30.0;
             }
         }
@@ -1125,7 +1125,7 @@ impl ScreenRenderer {
             w / 2.0,
             top + icon + 108.0,
             32.0,
-            false,
+            theme.bold_labels,
             theme.text,
             TextAlign::Center,
             max_w,
@@ -1154,7 +1154,7 @@ impl ScreenRenderer {
                     hint_x,
                     bar.y + bar.h / 2.0 - 11.0,
                     22.0,
-                    false,
+                    theme.bold_labels,
                     muted,
                     TextAlign::Left,
                     tx + max_w - hint_x,
@@ -1168,7 +1168,7 @@ impl ScreenRenderer {
                 tx,
                 bar.y + 52.0,
                 22.0,
-                false,
+                theme.bold_labels,
                 theme.surface,
                 TextAlign::Left,
                 max_w,

@@ -91,13 +91,13 @@ pub fn render_media_card(
         let block_h = 30.0 + if with_title { 30.0 } else { 0.0 } + if with_artist { 38.0 } else { 0.0 };
         let mut ty = cy - block_h / 2.0 - 2.0;
         if with_title {
-            canvas.draw_text_fit(&title, tx, ty, type_scale::LABEL, false, theme.text_muted, TextAlign::Left, tw);
+            canvas.draw_text_fit(&title, tx, ty, type_scale::LABEL, theme.bold_labels, theme.text_muted, TextAlign::Left, tw);
             ty += 30.0;
         }
         canvas.draw_text_fit(&track, tx, ty, 30.0, true, theme.text, TextAlign::Left, tw);
         if with_artist {
             ty += 38.0;
-            canvas.draw_text_fit(artist, tx, ty, type_scale::BODY, false, theme.text_muted, TextAlign::Left, tw);
+            canvas.draw_text_fit(artist, tx, ty, type_scale::BODY, theme.bold_labels, theme.text_muted, TextAlign::Left, tw);
         }
     }
 

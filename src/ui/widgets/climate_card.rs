@@ -126,7 +126,16 @@ pub fn render_climate_card(
         let tx = bx + badge + 18.0;
         let tw = temp_x - 20.0 - tx;
         canvas.draw_text_fit(&title, tx, cy - 36.0, type_scale::TITLE, true, theme.text, TextAlign::Left, tw);
-        canvas.draw_text_fit(&subtitle, tx, cy + 4.0, type_scale::LABEL, false, theme.text_muted, TextAlign::Left, tw);
+        canvas.draw_text_fit(
+            &subtitle,
+            tx,
+            cy + 4.0,
+            type_scale::LABEL,
+            theme.bold_labels,
+            theme.text_muted,
+            TextAlign::Left,
+            tw,
+        );
         (minus, plus)
     } else if rect.h < COMPACT_BELOW {
         // Short: a small icon and the title, then temperature + buttons. The
@@ -158,7 +167,16 @@ pub fn render_climate_card(
         let tx = bx + badge + 18.0;
         let tw = rect.x + rect.w - PAD - tx;
         canvas.draw_text_fit(&title, tx, by + 2.0, type_scale::TITLE, true, theme.text, TextAlign::Left, tw);
-        canvas.draw_text_fit(&subtitle, tx, by + 40.0, type_scale::LABEL, false, theme.text_muted, TextAlign::Left, tw);
+        canvas.draw_text_fit(
+            &subtitle,
+            tx,
+            by + 40.0,
+            type_scale::LABEL,
+            theme.bold_labels,
+            theme.text_muted,
+            TextAlign::Left,
+            tw,
+        );
 
         // Two buttons that shrink with the card leave room for the number; with
         // a fixed 84 px and a fixed 68 px number it was cut off to dots.
@@ -260,8 +278,8 @@ fn draw_climate_graph(canvas: &mut Canvas, theme: &Theme, area: Rect, rows: &[[f
     } else {
         time(from)
     };
-    canvas.draw_text(&start, plot.x, ty, label, false, theme.text_muted, TextAlign::Left);
-    canvas.draw_text(&time(now), plot.x + plot.w, ty, label, false, theme.text_muted, TextAlign::Right);
+    canvas.draw_text(&start, plot.x, ty, label, theme.bold_labels, theme.text_muted, TextAlign::Left);
+    canvas.draw_text(&time(now), plot.x + plot.w, ty, label, theme.bold_labels, theme.text_muted, TextAlign::Right);
 
     // Each row lasts until the next, the last one until now
     let spans: Vec<(f64, f64, &[f64; 4])> = rows

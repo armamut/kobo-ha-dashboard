@@ -110,7 +110,16 @@ pub fn render_calendar_card(
         y += 42.0;
     }
     if events.is_empty() {
-        canvas.draw_text_fit(&i18n::t("calendar.none"), x, y, type_scale::BODY, false, theme.text_muted, TextAlign::Left, w);
+        canvas.draw_text_fit(
+            &i18n::t("calendar.none"),
+            x,
+            y,
+            type_scale::BODY,
+            theme.bold_labels,
+            theme.text_muted,
+            TextAlign::Left,
+            w,
+        );
         return;
     }
 
@@ -160,7 +169,7 @@ pub fn render_calendar_card(
             };
             detail = format!("{} · {}", detail, name);
         }
-        canvas.draw_text_fit(&detail, tx, y + 30.0, 20.0, false, theme.text_muted, TextAlign::Left, tw);
+        canvas.draw_text_fit(&detail, tx, y + 30.0, 20.0, theme.bold_labels, theme.text_muted, TextAlign::Left, tw);
         y += ROW_H;
     }
     if events.len() > shown && room > 1 {
@@ -170,7 +179,7 @@ pub fn render_calendar_card(
             x + date_w + 22.0,
             y + 4.0,
             type_scale::LABEL,
-            false,
+            theme.bold_labels,
             theme.text_muted,
             TextAlign::Left,
             w - date_w,

@@ -82,7 +82,7 @@ pub fn render_image_card(
                 area.x + area.w / 2.0,
                 area.y + area.h - 30.0,
                 type_scale::LABEL,
-                false,
+                theme.bold_labels,
                 theme.text_faint,
                 TextAlign::Center,
                 area.w,

@@ -145,7 +145,7 @@ pub fn render_statistics_card(
         let size = (row_h * 0.7).clamp(14.0, 20.0);
         let label_w = shown
             .iter()
-            .map(|(t, _)| canvas.measure_text(&period_label(*t, offset, period), size, false).0)
+            .map(|(t, _)| canvas.measure_text(&period_label(*t, offset, period), size, theme.bold_labels).0)
             .fold(0.0f32, f32::max)
             + 10.0;
         let value_w = shown
@@ -164,7 +164,15 @@ pub fn render_statistics_card(
             let x = if *v >= 0.0 { zero_x } else { zero_x - w };
             canvas.fill_rounded_rect(x, y + (row_h - bar_h) / 2.0, w, bar_h, (bar_h / 4.0).min(6.0), theme.accent.solid);
             let ty = y + (row_h - size) / 2.0 - 1.0;
-            canvas.draw_text(&period_label(*t, offset, period), chart.x, ty, size, false, theme.text_muted, TextAlign::Left);
+            canvas.draw_text(
+                &period_label(*t, offset, period),
+                chart.x,
+                ty,
+                size,
+                theme.bold_labels,
+                theme.text_muted,
+                TextAlign::Left,
+            );
             canvas.draw_text(&with_unit(*v), chart.x + chart.w, ty, size, true, theme.text, TextAlign::Right);
         }
         targets.push(InteractiveTarget {
@@ -220,7 +228,7 @@ pub fn render_statistics_card(
         chart.x,
         label_y,
         20.0,
-        false,
+        theme.bold_labels,
         theme.text_muted,
         TextAlign::Left,
     );
@@ -229,7 +237,7 @@ pub fn render_statistics_card(
         chart.x + chart.w,
         label_y,
         20.0,
-        false,
+        theme.bold_labels,
         theme.text_muted,
         TextAlign::Right,
     );

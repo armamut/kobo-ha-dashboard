@@ -362,6 +362,10 @@ pub struct ThemeConfig {
     #[serde(default = "default_true")]
     pub show_clock: bool,
 
+    /// Use bold text for labels throughout the dashboard.
+    #[serde(default)]
+    pub bold_labels: bool,
+
     /// Fixed UTC offset for the clock, e.g. "+03:00". Kobo keeps its system
     /// clock in UTC (Nickel applies the timezone itself), so set this on device.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -393,6 +397,7 @@ impl Default for ThemeConfig {
             time_format: default_time_format(),
             language: default_language(),
             show_clock: true,
+            bold_labels: false,
             utc_offset: None,
         }
     }
@@ -1077,6 +1082,12 @@ mod tests {
         assert_eq!(ha("update_interval_secs: 5"), MIN_UPDATE_SECS);
         assert!(ThemeConfig::default().show_clock);
         assert!(serde_yaml::from_str::<ThemeConfig>("time_format: 24h").unwrap().show_clock);
+    }
+
+    #[test]
+    fn bold_labels_defaults_off_and_deserializes() {
+        assert!(!ThemeConfig::default().bold_labels);
+        assert!(serde_yaml::from_str::<ThemeConfig>("bold_labels: true").unwrap().bold_labels);
     }
 
     #[test]

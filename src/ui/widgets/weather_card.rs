@@ -22,7 +22,7 @@ fn day_label(datetime: &str) -> String {
 }
 
 /// Cards at least this tall show the forecast strip.
-pub const FORECAST_FROM: f32 = 280.0;
+pub const FORECAST_FROM: f32 = 250.0;
 
 pub fn render_weather_card(
     canvas: &mut Canvas,
@@ -101,7 +101,8 @@ pub fn render_weather_card(
     let max_lines = if side || metrics.is_empty() { 1 } else { 2 };
     let block = |lines: usize| temp_size * 0.92 + lines as f32 * 30.0;
     let (temp_y, lines) = if with_strip {
-        (y0 - 6.0, max_lines)
+        let lines = (0..=max_lines).rev().find(|&n| block(n) <= head_h - PAD).unwrap_or(0);
+        (y0 - 6.0, lines)
     } else {
         let lines = (0..=max_lines).rev().find(|&n| block(n) <= rect.h - 24.0).unwrap_or(0);
         (rect.y + (rect.h - block(lines)) / 2.0 - 6.0, lines)
@@ -149,7 +150,16 @@ pub fn render_weather_card(
         }
         if lines >= 2 {
             let line = metrics.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("  ·  ");
-            canvas.draw_text_fit(&line, tx, text_top + 32.0, type_scale::LABEL, false, theme.text_muted, TextAlign::Left, max_w);
+            canvas.draw_text_fit(
+                &line,
+                tx,
+                text_top + 32.0,
+                type_scale::LABEL,
+                theme.bold_labels,
+                theme.text_muted,
+                TextAlign::Left,
+                max_w,
+            );
         }
     }
 
@@ -165,7 +175,7 @@ pub fn render_weather_card(
                 rect.x + rect.w / 2.0,
                 strip_y + strip_h / 2.0 - 12.0,
                 type_scale::BODY,
-                false,
+                theme.bold_labels,
                 theme.text_faint,
                 TextAlign::Center,
             );
@@ -201,4 +211,41 @@ pub fn render_weather_card(
         rect,
         action: UiAction::Refresh,
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::ThemeConfig;
+
+    fn render(height: u32, with_forecast: bool) -> Vec<u8> {
+        let mut states = crate::ha::mock::generate_mock_states();
+        let mut state = states.remove("weather.home").unwrap();
+        if !with_forecast {
+            state.attributes.remove("forecast");
+        }
+        let theme = Theme::from_config(&ThemeConfig::default());
+        let mut canvas = Canvas::new(700, height);
+        canvas.clear(theme.bg);
+        let mut targets = Vec::new();
+        render_weather_card(
+            &mut canvas,
+            &theme,
+            Rect::new(0.0, 0.0, 700.0, height as f32),
+            "weather.home",
+            Some(&state),
+            None,
+            5,
+            &mut targets,
+        );
+        canvas.to_png_bytes().unwrap()
+    }
+
+    #[test]
+    fn forecast_renders_in_tall_but_not_compact_cards() {
+        let _guard = crate::i18n::TEST_LANGUAGE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set_language("en");
+        assert_ne!(render(263, true), render(263, false));
+        assert_eq!(render(219, true), render(219, false));
+    }
 }

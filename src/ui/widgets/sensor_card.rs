@@ -177,7 +177,7 @@ fn draw_compact_tile(canvas: &mut Canvas, theme: &Theme, cell: Rect, ip: f32, ic
         cell.x + ip + icon_size + 8.0,
         cell.y + ip + 1.0,
         type_scale::LABEL,
-        false,
+        theme.bold_labels,
         theme.text_muted,
         TextAlign::Left,
         cell.w - 2.0 * ip - icon_size - 8.0,
@@ -255,33 +255,33 @@ pub fn render_sensor_grid(
             .unwrap_or_else(|| "--".to_string());
         let unit = item.unit.clone().or_else(|| state.and_then(|s| s.unit_of_measurement())).unwrap_or_default();
 
-        // A short or narrow tile: a small icon beside the title, no badge
-        if tile_h < 112.0 || col_w < 170.0 {
-            let max = if large_value { 60.0 } else { type_scale::VALUE };
-            draw_compact_tile(canvas, theme, cell, 12.0, icon, tone, &item.title, &value, &unit, max);
+        let ip = 16.0;
+        let badge = if large_value { 36.0 } else { 48.0 };
+        let value_room = tile_h - 2.0 * ip - badge - 12.0;
+        let min_value = if large_value { 60.0 } else { type_scale::VALUE };
+        let value_max = value_room.max(min_value);
+
+        // Use the compact form until the badge and value both fit.
+        if tile_h < 112.0 || col_w < 170.0 || value_room < min_value {
+            draw_compact_tile(canvas, theme, cell, 12.0, icon, tone, &item.title, &value, &unit, value_max);
             continue;
         }
 
-        let ip = 16.0;
-        let badge = if large_value { 36.0 } else { 48.0 };
         draw_icon_badge(canvas, theme, cell.x + ip, cell.y + ip, badge, icon, tone, true);
         canvas.draw_text_fit(
             &item.title,
             cell.x + ip + badge + 12.0,
             cell.y + ip + badge / 2.0 - 12.0,
             type_scale::LABEL,
-            false,
+            theme.bold_labels,
             theme.text_muted,
             TextAlign::Left,
             cell.w - 2.0 * ip - badge - 12.0,
         );
 
-        // A tall tile gets a larger value
-        let value_size = if large_value || tile_h >= 170.0 {
-            fit_value_size(canvas, &value, &unit, if large_value { 60.0 } else { 56.0 }, cell.w - 2.0 * ip)
-        } else {
-            type_scale::VALUE
-        };
+        // A tall tile uses the room between its badge and bottom padding.
+        let value_size = fit_value_size(canvas, &value, &unit, value_max, cell.w - 2.0 * ip);
+        debug_assert!(value_size <= value_room);
         draw_value_unit(
             canvas,
             theme,

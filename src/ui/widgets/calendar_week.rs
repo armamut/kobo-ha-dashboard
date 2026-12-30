@@ -156,7 +156,16 @@ pub fn render_week(
             } else {
                 item.title.clone()
             };
-            canvas.draw_text_fit(&name, lx + 22.0, bottom + 6.0, SMALL, false, theme.text_muted, TextAlign::Left, slot - 28.0);
+            canvas.draw_text_fit(
+                &name,
+                lx + 22.0,
+                bottom + 6.0,
+                SMALL,
+                theme.bold_labels,
+                theme.text_muted,
+                TextAlign::Left,
+                slot - 28.0,
+            );
         }
     }
 
@@ -172,7 +181,7 @@ pub fn render_week(
         let name = i18n::nth("date.weekdays_short", i);
         canvas.draw_text(&name, cx + col / 2.0, y + 3.0, 20.0, true, color, TextAlign::Center);
         let date = format!("{}.{}.", day.day(), day.month());
-        canvas.draw_text(&date, cx + col / 2.0, y + 26.0, SMALL, false, color, TextAlign::Center);
+        canvas.draw_text(&date, cx + col / 2.0, y + 26.0, SMALL, theme.bold_labels, color, TextAlign::Center);
     }
     y += 52.0;
 
@@ -235,7 +244,16 @@ pub fn render_week(
                 lines.push(format!("{}:{:02}", e.start.hour(), e.start.minute()));
             }
             for (l, text) in lines.iter().enumerate() {
-                canvas.draw_text_fit(text, bx + 8.0, by + 1.0 + l as f32 * LINE, SMALL, l == 0, theme.text, TextAlign::Left, tw);
+                canvas.draw_text_fit(
+                    text,
+                    bx + 8.0,
+                    by + 1.0 + l as f32 * LINE,
+                    SMALL,
+                    theme.bold_labels || l == 0,
+                    theme.text,
+                    TextAlign::Left,
+                    tw,
+                );
             }
         }
     }

@@ -104,7 +104,7 @@ pub fn render_glance_card(
                     cx,
                     ty,
                     type_scale::LABEL,
-                    false,
+                    theme.bold_labels,
                     theme.text_muted,
                     TextAlign::Center,
                     cell_w - 12.0,
